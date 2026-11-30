@@ -1,8 +1,10 @@
 export { ActionBar } from "./ActionBar";
 export { Async, type AsyncState } from "./Async";
-export { ChecksLine, StatusContext, useChecks } from "./ChecksLine";
+export { ChecksFoot, ChecksLine, StatusContext, useChecks } from "./ChecksLine";
 export { Chip } from "./Chip";
+export { Disclosure } from "./Disclosure";
 export { Empty } from "./Empty";
+export { Field, type FieldControlProps } from "./Field";
 export { RowLink } from "./RowLink";
 export { Sheet } from "./Sheet";
 export { StatusLine } from "./StatusLine";

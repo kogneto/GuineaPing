@@ -94,7 +94,7 @@ describe("Points to check", () => {
     for (const topic of ["bmi", "weight", "nicotine", "donation", "study"] as const) {
       const fact = factFor(topic, empty, [], "2026-11-22");
       expect(fact.missing, topic).toBe(true);
-      expect(fact.text, topic).toMatch(/profile/);
+      expect(fact.text, topic).toMatch(topic === "study" ? /Add a study/ : /profile/);
     }
     // Height alone is not enough for a BMI.
     expect(factFor("bmi", profile({ heightIn: 69 }), [], "2026-11-22").missing).toBe(true);

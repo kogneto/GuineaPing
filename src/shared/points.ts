@@ -101,7 +101,7 @@ export function factFor(topic: Topic, profile: Profile, pastStudies: PastStudy[]
         : missing("Add the day of your last blood or plasma donation to your profile to see it here");
     case "study": {
       const last = [...pastStudies].sort((a, b) => (a.endedOn < b.endedOn ? 1 : -1))[0];
-      if (!last) return missing("Add a study you've done to your profile to see when it ended here");
+      if (!last) return missing("Add a study you've done to see when it ended here");
       const dose = pastStudies.map((s) => s.lastDoseOn).filter((d): d is string => !!d).sort().pop();
       return have(`Your last study ended ${sayDay(last.endedOn)}, ${daysAgo(last.endedOn, today)}${dose ? `; your last dose was ${sayDay(dose)}, ${daysAgo(dose, today)}` : ""}`);
     }

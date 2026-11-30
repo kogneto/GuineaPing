@@ -23,7 +23,7 @@ const focusables = (within: HTMLElement) => [...within.querySelectorAll<HTMLElem
  * not scroll, and focus goes back to where it was when the sheet closes. The page decides when it
  * is open by rendering it, so closing is `onClose` removing it.
  */
-export function Sheet({ title, onClose, footer, children }: { title: string; onClose: () => void; footer?: ReactNode; children: ReactNode }) {
+export function Sheet({ title, onClose, footer, closeLabel = "Done", children }: { title: string; onClose: () => void; footer?: ReactNode; closeLabel?: string; children: ReactNode }) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -77,7 +77,7 @@ export function Sheet({ title, onClose, footer, children }: { title: string; onC
             {title}
           </h2>
           <button type="button" className="btn quiet" onClick={onClose}>
-            Done
+            {closeLabel}
           </button>
         </div>
         <div className="sheet-body">{children}</div>

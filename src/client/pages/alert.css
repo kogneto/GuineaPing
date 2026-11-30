@@ -1,0 +1,43 @@
+/* The Alert page and its Points to check. Tokens only. The top row, the status line, the disclosure rows, the fields, the buttons and the action bar are the kit's. */
+.ap-title { margin: var(--s-2) 0 var(--s-2); font-size: var(--fs-20); font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.screen > .status-line { margin-top: 0; }
+.ap-facts { margin: 0 0 var(--s-2); font-size: var(--fs-16); line-height: 1.4; overflow-wrap: anywhere; }
+.ap-nearest { margin: 0 0 var(--s-2); font-size: var(--fs-16); line-height: 1.4; overflow-wrap: anywhere; }
+.ap-clinics .tr-clinics { margin: 0 0 var(--s-2); font-size: var(--fs-16); line-height: 1.4; }
+.ap-found { margin: 0 0 var(--s-4); font-size: var(--fs-12); line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+
+.ap-rows { margin: var(--s-4) 0 0; }
+.ap-rows > .disclosure:first-child { border-top: 1px solid var(--line); }
+.ap-text { margin: 0 0 var(--s-2); font-size: var(--fs-16); line-height: 1.45; overflow-wrap: anywhere; }
+.ap-small { margin: 0 0 var(--s-2); font-size: var(--fs-14); line-height: 1.4; color: var(--muted); }
+.ap-small a { color: var(--accent); font-weight: 700; }
+.ap-small .out-arrow { margin-left: var(--s-1); }
+.ap-h3 { margin: var(--s-4) 0 var(--s-1); font-size: var(--fs-14); font-weight: 700; }
+.ap-list { margin: 0; padding-left: var(--s-5); font-size: var(--fs-16); line-height: 1.45; }
+.ap-list li { margin: 0 0 var(--s-2); overflow-wrap: anywhere; }
+.ap-count { display: block; text-align: right; font-size: var(--fs-12); }
+.ap-rows .field { margin-top: 0; }
+.ap-rows button.btn[type="submit"], .ap-rows .field + button.btn { margin-top: var(--s-1); }
+
+.ap-foot { margin: var(--s-4) 0 var(--s-4); font-size: var(--fs-12); line-height: 1.4; color: var(--muted); }
+
+/* Points to check */
+.ap-points { margin: var(--s-4) 0 0; }
+.ap-h2 { margin: 0 0 var(--s-1); font-size: var(--fs-16); font-weight: 800; line-height: 1.25; }
+.ap-point-list { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; gap: var(--s-3); }
+.ap-point-list li { padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.ap-point-list p { margin: 0; }
+.ap-where { font-size: var(--fs-12); color: var(--muted); }
+.ap-line { margin-top: var(--s-1); font-size: var(--fs-16); line-height: 1.4; overflow-wrap: anywhere; }
+.ap-fact { margin-top: var(--s-2); padding-left: var(--s-3); border-left: 3px solid var(--accent); font-size: var(--fs-14); font-weight: 700; line-height: 1.4; }
+.ap-fact.ap-missing { border-left-color: var(--line); font-weight: 400; }
+.ap-fact a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); }
+.ap-factfail { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--radius); background: var(--warn-bg); color: var(--warn-text); }
+.ap-factfail p { margin: 0; font-size: var(--fs-14); }
+.ap-factfail .btn { flex: none; border-color: currentColor; color: inherit; font-size: var(--fs-14); }
+
+/* The action bar: two toggles and the way out, three across on a phone. A mark that is on is filled. */
+.action-bar > .btn.ap-mark { flex: 1 1 0; padding: 0 var(--s-1); font-size: var(--fs-14); }
+.action-bar > .ap-mark[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+@media (hover: hover) { .action-bar > .ap-mark[aria-pressed="true"]:hover { background: color-mix(in srgb, var(--accent) 88%, var(--text)); } }
+.action-bar > .btn.ap-open { flex: 0 0 auto; padding: 0 var(--s-3); font-size: var(--fs-14); white-space: nowrap; }

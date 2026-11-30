@@ -50,3 +50,13 @@ function placeOf(address: string): string {
 export function backIsHistory(n: number, from: string | undefined, fallback: string): boolean {
   return n > 0 && from !== undefined && placeOf(from) === placeOf(fallback);
 }
+
+/** Whether leaving this screen for `toPath` should ask first: a guard is on and the path changes. A change of query or hash on the same path never asks; "/" and "/clinics" are the same place. */
+export function shouldAskToLeave(fromPath: string, toPath: string, guardOn: boolean): boolean {
+  return guardOn && placeOf(fromPath) !== placeOf(toPath);
+}
+
+/** After the browser's Back or Forward has already moved the address from entry `here` to entry `arrived`: how many steps history.go() needs to return to `here` (positive is forward). 0 when both are the same entry number, so there is no way to say how to get back. */
+export function popReturnSteps(here: number, arrived: number): number {
+  return here - arrived;
+}

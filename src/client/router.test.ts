@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyQuery, backIsHistory, canRestoreScroll, documentTitle, entryNumber, isAppState } from "./routerLogic";
+import { applyQuery, backIsHistory, canRestoreScroll, documentTitle, entryNumber, isAppState, popReturnSteps, shouldAskToLeave } from "./routerLogic";
 
 describe("isAppState", () => {
   it("accepts what the app writes", () => {
@@ -67,4 +67,27 @@ describe("backIsHistory", () => {
     expect(backIsHistory(1, "/", "/?far=1&sort=deal")).toBe(true);
     expect(backIsHistory(1, "/you", "/?far=1&sort=deal")).toBe(false);
   });
+});
+
+describe("shouldAskToLeave", () => {
+  it("never asks without a guard", () => {
+    expect(shouldAskToLeave("/watch/1", "/you", false)).toBe(false);
+  });
+  it("asks when the path changes under a guard", () => {
+    expect(shouldAskToLeave("/watch/1", "/you", true)).toBe(true);
+  });
+  it("does not ask for a change of query on the same path", () => {
+    expect(shouldAskToLeave("/watch/1", "/watch/1", true)).toBe(false);
+  });
+  it("treats / and /clinics as one place", () => {
+    expect(shouldAskToLeave("/", "/clinics", true)).toBe(false);
+    expect(shouldAskToLeave("/clinics", "/you", true)).toBe(true);
+  });
+});
+
+describe("popReturnSteps", () => {
+  it("goes forward one after a Back", () => expect(popReturnSteps(3, 2)).toBe(1));
+  it("goes back one after a Forward", () => expect(popReturnSteps(2, 3)).toBe(-1));
+  it("covers a jump of several entries", () => expect(popReturnSteps(5, 2)).toBe(3));
+  it("is 0 when there is no difference", () => expect(popReturnSteps(2, 2)).toBe(0));
 });

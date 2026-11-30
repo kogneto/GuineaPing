@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ApiError } from "../api";
 import { Link, navigate, useLocation, withQuery } from "../router";
-import { ActionBar, Async, ChecksLine, Chip, Empty, RowLink, Sheet, StatusLine, SwitchRow, TopBar, useChecks, useToast, type AsyncState } from ".";
+import { ActionBar, Async, ChecksLine, Chip, Disclosure, Empty, Field, RowLink, Sheet, StatusLine, SwitchRow, TopBar, useChecks, useToast, type AsyncState } from ".";
 
 /**
  * The kit on one page, for building and looking at its pieces. Only the dev machine reaches it
@@ -15,6 +15,8 @@ export function KitPage() {
   const { status } = useChecks();
   const [on, setOn] = useState(true);
   const [pressed, setPressed] = useState(true);
+  const [zip, setZip] = useState("5370");
+  const [paid, setPaid] = useState(true);
 
   const theme = query.get("theme");
   useEffect(() => {
@@ -105,6 +107,33 @@ export function KitPage() {
       <p className="fs-14 muted">
         <Link to="/kit?theme=dark">dark</Link> · <Link to="/kit?theme=light">light</Link>
       </p>
+
+      <h2 className="group-head">Fields</h2>
+      <Field label="US ZIP code" hint="Leave empty for trials anywhere." error={zip.length === 5 ? undefined : "Use five digits, like 53703."}>
+        {(p) => <input {...p} inputMode="numeric" value={zip} onChange={(e) => setZip(e.target.value)} />}
+      </Field>
+      <Field label="Note" optional hint="Only you see this.">
+        {(p) => <textarea {...p} rows={3} />}
+      </Field>
+      <Field label="How far">
+        {(p) => (
+          <select {...p} defaultValue="100">
+            <option value="50">50 miles</option>
+            <option value="100">100 miles</option>
+          </select>
+        )}
+      </Field>
+      <label className="check-row">
+        <input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} /> Only trials that pay
+      </label>
+
+      <h2 className="group-head">Disclosure</h2>
+      <Disclosure title="Entry criteria" says="12 lines">
+        <p className="fs-16">Healthy adults, 18 to 55, with a body mass index between 18 and 30.</p>
+      </Disclosure>
+      <Disclosure title="Starts open" defaultOpen>
+        <p className="fs-16">This one starts open.</p>
+      </Disclosure>
 
       <h2 className="group-head">Async: {mode}</h2>
       <Async state={states[mode] ?? states.data!} what="the Openings">

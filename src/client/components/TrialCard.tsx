@@ -3,6 +3,8 @@ import type { Trial } from "../../shared/api";
 import { clinicById, clinicLabel } from "../../shared/clinics";
 import { isDay, sayDay } from "../../shared/days";
 import { byNearest, keyFacts, locationsText } from "../../shared/plain";
+import { Out } from "./Out";
+import "./trial-row.css";
 import { Illustration, type ArtName } from "./Illustration";
 
 /**
@@ -13,7 +15,7 @@ export function TrialClinics({ trial }: { trial: Trial }) {
   const clinics = (trial.clinics ?? []).map(clinicById).filter((c) => !!c);
   if (!clinics.length) return null;
   return (
-    <p className="where">
+    <p className="tr-clinics">
       At{" "}
       {clinics.map((c, i) => (
         <span key={c.id}>
@@ -23,9 +25,7 @@ export function TrialClinics({ trial }: { trial: Trial }) {
             <>
               {" "}
               (
-              <a href={c.url} target="_blank" rel="noreferrer">
-                its own list
-              </a>
+              <Out href={c.url}>its own list</Out>
               )
             </>
           )}
