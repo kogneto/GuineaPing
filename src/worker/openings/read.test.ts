@@ -177,6 +177,9 @@ describe("Pushes for new Openings", () => {
     expect(service.calls).toEqual([]);
     await ann.who("/api/clinics/off-list", "POST", { id: "fortrea-madison", off: false });
     expect(await madison(ann.who)).toMatchObject({ offList: false, pushNew: false });
+    // Undo on the page puts the Clinic back first and then asks for the Push again: that order works.
+    expect((await ann.who("/api/clinics/push", "POST", { id: "fortrea-madison", on: true })).status).toBe(200);
+    expect(await madison(ann.who)).toMatchObject({ offList: false, pushNew: true });
   });
 
   it("takes any Clinic off a list, read or not, but not one that doesn't exist", async () => {
@@ -506,7 +509,7 @@ describe("the Clinics page", () => {
     const madison = json.find((c) => c.id === "fortrea-madison");
     expect(madison).toMatchObject({ read: true, lastReadAt: DAY1, refused: false, miles: null });
     expect(madison?.openings).toEqual([
-      { id: "fortrea:a", title: "Study a", pay: "$1,000", when: null, stay: "1 stay of 2 nights", who: "Age 18-55", code: "a", url: "https://www.fortreaclinicaltrials.com/en-us/a", firstSeen: "2026-11-22", mark: null, canMarkStudy: true },
+      { id: "fortrea:a", title: "Study a", pay: "$1,000", when: null, stay: "1 stay of 2 nights", who: "Age 18-55", code: "a", url: "https://www.fortreaclinicaltrials.com/en-us/a", firstSeen: "2026-11-22", firstSeenAt: DAY1, mark: null, canMarkStudy: true },
     ]);
     const icon = json.find((c) => c.id === "icon-lenexa");
     expect(icon).toMatchObject({ read: false, lastReadAt: null, openings: [], url: "https://iconstudies.com/All-Clinical-Research-Studies/" });
@@ -518,8 +521,10 @@ describe("the Clinics page", () => {
     await readDueSource(env.DB, [source()], serving([opening("b")]), DAY2, noWait);
     await readDueSource(env.DB, [source()], serving([opening("a"), opening("b")]), DAY3, noWait);
     const { json } = await as(app, env, "ann@example.com")<ClinicItem[]>("/api/clinics");
-    const seen = Object.fromEntries(json.find((c) => c.id === "fortrea-madison")!.openings.map((o) => [o.id, o.firstSeen]));
-    expect(seen).toEqual({ "fortrea:a": "2026-11-24", "fortrea:b": "2026-11-22" });
+    const openings = json.find((c) => c.id === "fortrea-madison")!.openings;
+    expect(Object.fromEntries(openings.map((o) => [o.id, o.firstSeen]))).toEqual({ "fortrea:a": "2026-11-24", "fortrea:b": "2026-11-22" });
+    // The moment too, so the page can say "today" by the Member's own day.
+    expect(Object.fromEntries(openings.map((o) => [o.id, o.firstSeenAt]))).toEqual({ "fortrea:a": DAY3, "fortrea:b": DAY1 });
   });
 
   it("puts the nearest Clinic first once the Member's Profile has a ZIP code", async () => {

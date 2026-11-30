@@ -186,8 +186,10 @@ export type Opening = {
   code: string | null;
   /** The entry's own page on the Clinic's site, or the Clinic's list when entries have no page. */
   url: string;
-  /** The day GuineaPing first saw it (YYYY-MM-DD), or saw it again after it had gone from the list. */
+  /** The day GuineaPing first saw it (YYYY-MM-DD, by UTC), or saw it again after it had gone from the list. */
   firstSeen: string;
+  /** The moment of that sighting, from which the page works out the Member's own day. */
+  firstSeenAt: string;
   /** How the signed-in Member has set it aside, if they have. Only they see it. */
   mark: OpeningMark | null;
   /** Whether it can be marked "Not for me": only an entry that carries a study code can. */

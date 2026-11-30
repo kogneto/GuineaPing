@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Trial } from "../../shared/api";
 import { clinicById, clinicLabel } from "../../shared/clinics";
+import { isDay, sayDay } from "../../shared/days";
 import { byNearest, keyFacts, locationsText } from "../../shared/plain";
 import { Illustration, type ArtName } from "./Illustration";
 
@@ -47,7 +48,7 @@ export function TrialCard({ trial }: { trial: Trial }) {
       {where && <p className="where">{where}</p>}
       <TrialClinics trial={trial} />
       <p className="meta">
-        First posted {trial.firstPosted} · {trial.nctId}
+        First posted {isDay(trial.firstPosted) ? sayDay(trial.firstPosted) : trial.firstPosted} · {trial.nctId}
       </p>
     </article>
   );

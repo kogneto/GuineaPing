@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, daysAgo, daysUntil, isDay, sayDay, todayHere } from "./days";
+import { addDays, dayOf, daysAgo, daysUntil, isDay, sayDay, todayHere } from "./days";
 import { freeOn, normalizePastStudy } from "./waiting";
 
 describe("waiting periods", () => {
@@ -34,6 +34,21 @@ describe("waiting periods", () => {
     // The local day, not the UTC one: late evening stays the same day.
     expect(todayHere(new Date(2026, 10, 22, 23, 30))).toBe("2026-11-22");
     expect(todayHere(new Date(2026, 0, 5, 0, 10))).toBe("2026-01-05");
+  });
+
+  it("gives the day it was where the Member is at a moment, whatever day it was in UTC", () => {
+    const zone = process.env.TZ;
+    try {
+      // Ten past one in the morning UTC on the 25th is still the evening of the 24th in Los Angeles.
+      process.env.TZ = "America/Los_Angeles";
+      expect(dayOf("2026-11-25T01:10:00.000Z")).toBe("2026-11-24");
+      // Ten past four in the afternoon UTC on the 24th is already the 25th in Tokyo.
+      process.env.TZ = "Asia/Tokyo";
+      expect(dayOf("2026-11-24T16:10:00.000Z")).toBe("2026-11-25");
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
   });
 
   it("knows a real day from something that only looks like one", () => {

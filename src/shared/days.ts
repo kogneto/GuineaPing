@@ -31,6 +31,15 @@ export function todayHere(now = new Date()): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
+/**
+ * The plain day it was, where this code is running, at a moment written with its clock and zone
+ * ("2026-11-25T01:10:00.000Z"). In a browser that is the Member's own day, which late in a US
+ * evening is the day before UTC's.
+ */
+export function dayOf(moment: string): string {
+  return todayHere(new Date(moment));
+}
+
 /** A plain day as a person reads it, the same everywhere in GuineaPing: "December 13, 2026". */
 export function sayDay(day: string): string {
   return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
