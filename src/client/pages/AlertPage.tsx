@@ -7,11 +7,12 @@ import { alertsChanged } from "../unread";
 import { PointsToCheck } from "../components/PointsToCheck";
 import { Illustration } from "../components/Illustration";
 import { TrialClinics } from "../components/TrialCard";
-import { Link } from "../router";
+import { Link, useScreen } from "../router";
 
 export function AlertPage({ id }: { id: string }) {
   const [alert, setAlert] = useState<AlertItem | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useScreen(alert ? alert.trial.title : null);
 
   useEffect(() => {
     api<AlertItem>(`/api/alerts/${id}`).then((a) => {

@@ -1,4 +1,4 @@
-import { Link } from "../router";
+import { Link, useScreen } from "../router";
 import { useCallback, useEffect, useState } from "react";
 import type { Device } from "../../shared/api";
 import { ago, api, ApiError } from "../api";
@@ -7,6 +7,7 @@ import { currentSubscription, deviceLabel, pushSupport, subscribe } from "../pus
 
 /** The Member's Devices: where their Pushes go. The Alert list works whether or not they have any. */
 export function DevicesPage() {
+  useScreen("Pushes");
   const support = pushSupport();
   const [devices, setDevices] = useState<Device[] | null>(null);
   const [publicKey, setPublicKey] = useState<string | null | undefined>(undefined);

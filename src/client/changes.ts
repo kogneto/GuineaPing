@@ -3,7 +3,8 @@
  * list, and what would undo it. Kept apart from the page so the order of the requests can be
  * tested: undoing "Take off my list" has to put the Clinic back before it asks for the Push again.
  */
-import type { ClinicItem, Opening } from "../shared/api";
+import type { ClinicItem, KeptList, Opening } from "../shared/api";
+import type { Change as Changed } from "../shared/kept";
 import { OPENING_MARK_LABELS, type OpeningMark } from "../shared/openings";
 
 /** One request that changes something of the Member's: the address it is sent to, and what it says. */
@@ -47,3 +48,54 @@ export function offListChange(clinic: Pick<ClinicItem, "id" | "name" | "place" |
   const back: Step[] = clinic.pushNew ? [step(false), ["/api/clinics/push", { id: clinic.id, on: true }]] : [step(false)];
   return { steps: [step(true)], heard: `${name}: taken off your list. Undo is available.`, undo: { says: `${name} taken off your list.`, steps: back, restores: clinicRowId(clinic.id) } };
 }
+
+/** A plain day as "November 28", with the year only when it isn't this one. */
+function dayWords(day: string, today: string): string {
+  const year = day.slice(0, 4) === today.slice(0, 4);
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { day: "numeric", month: "long", ...(year ? {} : { year: "numeric" }), timeZone: "UTC" });
+}
+
+/**
+ * What changed in a kept Opening, in a sentence: the same words wherever it is told. What the
+ * Clinic's list now says is quoted as it gives it. "Back on the Clinic's list." is added when
+ * the Opening had gone and returned with the change.
+ */
+export function changeSays(change: Changed, today: string): string {
+  if (change.kind === "gone") return `Gone from the Clinic's list on ${dayWords(change.goneOn, today)}.`;
+  if (change.kind === "back") return "Back on the Clinic's list.";
+  const dates = change.kind === "dates";
+  const head = dates ? "Dates changed." : "Study code changed.";
+  const now = change.now === null ? (dates ? "The Clinic's list no longer gives dates." : "No study code given now.") : `Now: ${change.now}`;
+  // The Clinic's words may end without a full stop, which the next sentence needs.
+  const stopped = /[.!?]$/.test(now) ? now : `${now}.`;
+  return change.back ? `${head} ${stopped} Back on the Clinic's list.` : `${head} ${now}`;
+}
+
+/*
+ * What each change does to the cached lists, so that every screen agrees at once. Each returns
+ * a new value and leaves what it was given alone; null is a list that is not loaded yet.
+ */
+
+const onOpening = (clinics: ClinicItem[] | null, id: string, edit: (o: Opening) => Opening): ClinicItem[] | null =>
+  clinics && clinics.map((c) => (c.openings.some((o) => o.id === id) ? { ...c, openings: c.openings.map((o) => (o.id === id ? edit(o) : o)) } : c));
+
+export const withKept = (clinics: ClinicItem[] | null, id: string, kept: boolean) => onOpening(clinics, id, (o) => ({ ...o, kept }));
+export const withMark = (clinics: ClinicItem[] | null, id: string, mark: OpeningMark | null) => onOpening(clinics, id, (o) => ({ ...o, mark }));
+export const withPush = (clinics: ClinicItem[] | null, clinicId: string, on: boolean) => clinics && clinics.map((c) => (c.id === clinicId ? { ...c, pushNew: on } : c));
+/** Taking a Clinic off the list turns its Push off for good; putting it back leaves the Push as it is. */
+export const withOffList = (clinics: ClinicItem[] | null, clinicId: string, off: boolean) =>
+  clinics && clinics.map((c) => (c.id === clinicId ? { ...c, offList: off, pushNew: off ? false : c.pushNew } : c));
+
+const changedIn = (openings: KeptList["openings"]) => openings.filter((o) => o.change).length;
+/** The Kept list without an Opening: one that is no longer kept, or has been set aside. */
+export const withoutKept = (list: KeptList | null, id: string): KeptList | null => {
+  if (!list) return null;
+  const openings = list.openings.filter((o) => o.id !== id);
+  return { ...list, openings, changed: changedIn(openings) };
+};
+/** The Kept list once the Member has seen what changed in an Opening. */
+export const withSeen = (list: KeptList | null, id: string): KeptList | null => {
+  if (!list) return null;
+  const openings = list.openings.map((o) => (o.id === id ? { ...o, change: null } : o));
+  return { ...list, openings, changed: changedIn(openings) };
+};

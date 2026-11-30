@@ -1,12 +1,21 @@
+import "./you.css";
 import { useState } from "react";
 import type { Me } from "../../shared/api";
 import { api } from "../api";
-import { Link } from "../router";
+import { Chip, RowLink, StatusLine, TopBar } from "../kit";
+import { useScreen } from "../router";
 import { THEMES, THEME_LABELS, setTheme, storedTheme, type Theme } from "../theme";
 import { Members } from "./MembersPage";
 
-/** How GuineaPing looks on this device, and, for the Organiser alone, who is in the group. */
+const ROWS = [
+  { to: "/profile", name: "Profile and waiting period", says: "Where you live, how far you'd travel, your facts, your past studies" },
+  { to: "/devices", name: "Pushes", says: "Which phones and computers get them" },
+  { to: "/clinics/all", name: "Clinics", says: "Which Clinics push you a new Opening" },
+];
+
+/** The You tab: where to change what GuineaPing knows about the Member, how it looks on this device, and the group. */
 export function SettingsPage({ me }: { me: Me | null }) {
+  useScreen("You");
   const [theme, setChosen] = useState<Theme>(storedTheme);
   const [error, setError] = useState<string | null>(null);
   const choose = (t: Theme) => {
@@ -23,51 +32,50 @@ export function SettingsPage({ me }: { me: Me | null }) {
     }
   };
   return (
-    <>
-      <h1>Settings</h1>
-      <section>
-        <h2>Appearance</h2>
-        <p className="views" role="group" aria-label="Light or dark">
-          {THEMES.map((t) => (
-            <button type="button" key={t} className="chip" aria-pressed={theme === t} onClick={() => choose(t)}>
-              {THEME_LABELS[t]}
-            </button>
-          ))}
-        </p>
-        <p className="muted small">Kept on this phone or computer only, so each of your devices can differ.</p>
-      </section>
-      <section>
-        <h2>You</h2>
-        <nav className="settings-list" aria-label="Your Devices and Profile">
-          <Link to="/devices">
-            <span>
-              <strong>Notifications</strong>
-              <span className="muted small">Turn Pushes on for this phone or computer, and see your Devices.</span>
+    <div className="screen you">
+      <TopBar title="You" large>
+        {me && <StatusLine>{me.email}</StatusLine>}
+      </TopBar>
+      <div className="rows">
+        {ROWS.map((r) => (
+          <RowLink key={r.to} to={r.to}>
+            <span className="you-row">
+              <span className="you-row-text">
+                <span className="strong">{r.name}</span>
+                <span className="muted fs-14">{r.says}</span>
+              </span>
+              <span className="you-chevron" aria-hidden="true">
+                ›
+              </span>
             </span>
-            <span aria-hidden="true">›</span>
-          </Link>
-          <Link to="/profile">
-            <span>
-              <strong>Your profile</strong>
-              <span className="muted small">ZIP code, age and what you'd join, plus your past studies and waiting period.</span>
-            </span>
-            <span aria-hidden="true">›</span>
-          </Link>
-        </nav>
-      </section>
-      {me?.organiser && <Members />}
-      {me && !me.organiser && (
-        <section>
-          <h2>Leave the group</h2>
-          <p className="muted">You'll stop getting Alerts and can no longer sign in. The Member who runs the group can invite you back.</p>
-          <p className="actions">
-            <button type="button" className="danger" onClick={leave}>
-              Leave GuineaPing
-            </button>
-          </p>
-          {error && <p className="error">{error}</p>}
-        </section>
-      )}
-    </>
+          </RowLink>
+        ))}
+      </div>
+      <h2 className="group-head">Appearance</h2>
+      <div className="chips" role="group" aria-label="Light or dark">
+        {THEMES.map((t) => (
+          <Chip key={t} pressed={theme === t} onClick={() => choose(t)}>
+            {THEME_LABELS[t]}
+          </Chip>
+        ))}
+      </div>
+      <p className="muted fs-14 you-note">Kept on this phone or computer only, so each of your devices can differ.</p>
+      <h2 className="group-head">The group</h2>
+      <div className="you-group">
+        {me?.organiser && <Members />}
+        {me && !me.organiser && (
+          <section>
+            <h3>Leave the group</h3>
+            <p className="muted">You'll stop getting Alerts and can no longer sign in. The Member who runs the group can invite you back.</p>
+            <p className="actions">
+              <button type="button" className="danger" onClick={leave}>
+                Leave GuineaPing
+              </button>
+            </p>
+            {error && <p className="error">{error}</p>}
+          </section>
+        )}
+      </div>
+    </div>
   );
 }

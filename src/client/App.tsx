@@ -7,8 +7,13 @@ import { TabIcon, type TabName } from "./components/TabIcon";
 import { StatusContext, Toast, ToastProvider } from "./kit";
 import { AlertPage } from "./pages/AlertPage";
 import { AlertsPage } from "./pages/AlertsPage";
+import { AsidePage } from "./pages/AsidePage";
+import { ClinicPage } from "./pages/ClinicPage";
 import { ClinicsPage } from "./pages/ClinicsPage";
 import { DevicesPage } from "./pages/DevicesPage";
+import { KeptPage } from "./pages/KeptPage";
+import { OpeningPage } from "./pages/OpeningPage";
+import { OpeningsPage } from "./pages/OpeningsPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { WatchEditorPage } from "./pages/WatchEditorPage";
@@ -25,7 +30,13 @@ function route(path: string, me: Me | null) {
   let m: RegExpExecArray | null;
   if ((m = /^\/alerts\/([\w-]+)$/.exec(path))) return <AlertPage id={m[1]!} />;
   // The app opens on Openings: they change every hour, and are what most Members come for.
-  if (path === "/" || path === "/clinics") return <ClinicsPage />;
+  // "/clinics" was this page's address before the Clinics screen had its own: old Pushes and Home Screen icons still open it.
+  if (path === "/" || path === "/clinics") return <OpeningsPage />;
+  if ((m = /^\/openings\/([0-9a-z]{1,20})$/.exec(path))) return <OpeningPage openingRef={m[1]!} />;
+  if (path === "/clinics/all") return <ClinicsPage />;
+  if ((m = /^\/clinics\/([\w-]+)$/.exec(path))) return <ClinicPage id={m[1]!} />;
+  if (path === "/kept") return <KeptPage />;
+  if (path === "/aside") return <AsidePage />;
   if (path === "/devices") return <DevicesPage />;
   // "/members" is where the group list used to live; old links and Home Screen shortcuts still land somewhere.
   if (path === "/settings" || path === "/members") return <SettingsPage me={me} />;

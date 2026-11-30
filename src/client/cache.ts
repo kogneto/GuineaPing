@@ -74,13 +74,24 @@ function refresh(url: string): Promise<void> {
 /** Writes through: replaces the cached data of an address and re-renders its users. An answer still on its way back is stale after this and is ignored. */
 export function setCached<T>(url: string, update: (old: T | null) => T | null): void {
   const old = entries.get(url);
-  entries.set(url, { data: update((old?.data ?? null) as T | null), error: null, at: Date.now(), promise: null });
+  const next = update((old?.data ?? null) as T | null);
+  // Nothing is cached and there is nothing to put there: a fetch that is on its way is left to arrive.
+  if (next === null && (old?.data ?? null) === null) return;
+  entries.set(url, { data: next, error: null, at: Date.now(), promise: null });
   notify();
 }
 
-/** Forgets an address. Screens showing it fetch it again. */
+/**
+ * Marks an address out of date and fetches it again. Screens showing it keep what they have until
+ * the new answer arrives, so a list does not blink to a loading state and lose its place. An answer
+ * that was already on its way is from before the change, so it is ignored. An address nothing has
+ * asked for yet is left alone: the first screen that wants it fetches it.
+ */
 export function dropCached(url: string): void {
-  if (entries.delete(url)) notify();
+  const old = entries.get(url);
+  if (!old) return;
+  entries.set(url, { ...old, promise: null });
+  void refresh(url);
 }
 
 export function useData<T>(url: string | null): { data: T | null; error: ApiError | null; loading: boolean; reload: () => Promise<void> } {

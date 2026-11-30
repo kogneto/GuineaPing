@@ -1,0 +1,39 @@
+/* The Opening page. Tokens only. The top row, the status lines, the buttons and the action bar are the kit's. */
+.opening-count { font-size: var(--fs-14); color: var(--muted); white-space: nowrap; }
+.opening-step { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--field-line); border-radius: var(--pill); background: transparent; color: var(--text); cursor: pointer; }
+.opening-step:disabled { opacity: 0.4; cursor: default; }
+.opening-step:active:not(:disabled) { transform: scale(0.96); }
+@media (hover: hover) { .opening-step:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 10%, transparent); } }
+
+.opening-told { margin: var(--s-2) 0 0; }
+
+.opening-pay { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); margin-top: var(--s-4); }
+.opening-pay p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.opening-pay-figure { font-size: var(--fs-26); font-weight: 800; line-height: 1.2; color: var(--accent); }
+.opening-pay-none { font-size: var(--fs-14); color: var(--muted); }
+.opening-pay .tag { flex: none; margin-top: var(--s-1); }
+.opening-title { margin: var(--s-2) 0 0; font-size: var(--fs-20); font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.opening-where, .opening-seen { margin: var(--s-2) 0 0; font-size: var(--fs-16); }
+.opening-where a { display: inline-block; padding: var(--s-2) 0; color: var(--accent); font-weight: 700; }
+.opening-where { margin-top: var(--s-1); }
+.opening-seen { margin-top: 0; font-size: var(--fs-14); color: var(--muted); }
+
+.opening-facts { margin: var(--s-4) 0 0; }
+.opening-facts > div { padding: var(--s-3) 0; border-top: 1px solid var(--line); }
+.opening-facts dt { font-size: var(--fs-12); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.opening-facts dd { margin: var(--s-1) 0 0; font-size: var(--fs-16); line-height: 1.4; overflow-wrap: anywhere; }
+.opening-facts dd.opening-wait { font-size: var(--fs-14); color: var(--muted); }
+.opening-note { margin: var(--s-3) 0 0; font-size: var(--fs-14); color: var(--muted); }
+
+.opening-push { margin-top: var(--s-3); padding-top: var(--s-2); border-top: 1px solid var(--line); }
+.opening-off { margin: var(--s-2) 0; font-size: var(--fs-16); }
+
+.opening-aside { display: grid; gap: var(--s-2); }
+.opening-aside .opening-note { margin: 0; }
+.opening-aside .opening-aside-btn { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--s-1); width: 100%; padding-top: var(--s-2); padding-bottom: var(--s-2); text-align: left; }
+.opening-aside .opening-aside-says { font-size: var(--fs-14); font-weight: 400; color: var(--muted); }
+
+.opening-foot { margin: var(--s-5) 0 var(--s-4); font-size: var(--fs-12); color: var(--muted); }
+
+/* In the action bar the Keep button keeps its own width and the Clinic link takes the rest. */
+.action-bar > .opening-keep { flex: none; }

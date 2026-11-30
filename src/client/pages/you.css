@@ -1,0 +1,12 @@
+/* You: the three rows, the appearance choice, the group. */
+.you-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.you-row-text { display: grid; gap: var(--s-1); min-width: 0; font-size: var(--fs-16); }
+.you-chevron { flex: none; color: var(--muted); font-size: var(--fs-20); }
+.you-note { margin: 0; }
+/* The Members list and the Leave button keep their older markup; this brings them to the same scale. */
+.you-group h2 { margin: var(--s-4) 0 var(--s-1); font-size: var(--fs-16); font-weight: 800; }
+.you-group h3 { margin: 0 0 var(--s-1); font-size: var(--fs-16); font-weight: 800; }
+.you-group p, .you-group li { font-size: var(--fs-14); }
+.you-group input[type="email"] { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 var(--s-3); border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-16); }
+.you-group label { display: grid; gap: var(--s-1); font-weight: 700; }
+.you-group .hint { font-weight: 400; color: var(--muted); font-size: var(--fs-14); }

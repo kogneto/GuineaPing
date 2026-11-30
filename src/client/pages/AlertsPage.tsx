@@ -5,7 +5,8 @@ import { ago, api } from "../api";
 import { Greeting } from "../components/Greeting";
 import { Illustration } from "../components/Illustration";
 import { SortToggle } from "../components/TrialCard";
-import { Link } from "../router";
+import { TrialsTabs } from "../components/TrialsTabs";
+import { Link, useScreen } from "../router";
 import { alertsChanged, underAll, unreadCount } from "../unread";
 
 /** The Alert list: every Alert and note, newest first. */
@@ -15,6 +16,7 @@ export function AlertsPage() {
   // "all" leaves out what the Member marked "Not for me"; that has its own view.
   const [view, setView] = useState<"all" | Mark>("all");
   const [nearestFirst, setNearestFirst] = useState(false);
+  useScreen("Alerts");
 
   useEffect(() => {
     api<AlertListItem[]>("/api/alerts").then(setItems, (e: Error) => setError(e.message));
@@ -26,8 +28,14 @@ export function AlertsPage() {
     alertsChanged();
   };
 
-  if (error) return <p className="error">{error}</p>;
-  if (!items) return <p className="muted">Loading…</p>;
+  if (error || !items) {
+    return (
+      <div className="screen">
+        <TrialsTabs />
+        {error ? <p className="error">{error}</p> : <p className="muted">Loading…</p>}
+      </div>
+    );
+  }
 
   const counts = { interested: 0, not_for_me: 0 };
   for (const i of items) if (i.kind === "alert" && i.mark) counts[i.mark]++;
@@ -37,7 +45,8 @@ export function AlertsPage() {
   const shown = nearestFirst && measured ? inView.filter((i) => i.kind === "alert").sort((a, b) => (a.kind === "alert" && b.kind === "alert" ? byNearest(a.trial, b.trial) : 0)) : inView;
   const unread = unreadCount(items);
   return (
-    <>
+    <div className="screen">
+      <TrialsTabs />
       {items.length > 0 ? (
         <Greeting
           art={unread > 0 ? "alertExclaim" : "alertBell"}
@@ -97,6 +106,6 @@ export function AlertsPage() {
           ),
         )}
       </ul>
-    </>
+    </div>
   );
 }

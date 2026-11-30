@@ -1,0 +1,27 @@
+/* One Opening as a row (OpeningRow). Tokens only. The link is the row's `.row`, kept to its own cell so the star can sit beside it. */
+.opening-row { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0 calc(-1 * var(--s-4)); border-bottom: 1px solid var(--line); }
+.opening-row.keepable { grid-template-columns: minmax(0, 1fr) auto; }
+.opening-row:focus { outline: none; }
+.opening-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.opening-row > a.row { margin: 0; border-bottom: 0; }
+
+.or-top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-2); }
+.or-pay { min-width: 0; color: var(--accent); font-size: calc(var(--fs-16) * 1.125); font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.or-pay.none { color: var(--muted); font-size: var(--fs-16); font-weight: 400; }
+.or-top .tag { flex: none; margin-top: var(--s-1); }
+.or-title { margin-top: var(--s-1); font-size: var(--fs-16); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.or-line { margin-top: var(--s-1); color: var(--muted); font-size: var(--fs-14); line-height: 1.35; }
+
+/* The Keep column: outside the link, so pressing it never opens the Opening. */
+.or-keep { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-1); width: 56px; min-height: 56px; padding: 0; border: 0; border-left: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--muted); font-size: var(--fs-12); font-weight: 700; cursor: pointer; }
+.or-keep[aria-pressed="true"] { color: var(--accent); }
+.or-keep[aria-pressed="true"] .or-star path { fill: var(--accent); }
+.or-keep:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.or-keep:active { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+@media (hover: hover) { .or-keep:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--accent); } }
+
+.or-under { grid-column: 1 / -1; padding: 0 var(--s-4) var(--s-3); font-size: var(--fs-14); }
+
+/* Gone from the Clinic's list: quieter words, still readable. */
+.opening-row.faded .or-pay { color: var(--muted); }
+.opening-row.faded .or-title { color: var(--muted); font-weight: 400; }

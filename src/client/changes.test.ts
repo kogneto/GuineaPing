@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clinicRowId, markChange, offListChange, openingCardId, undoing } from "./changes";
+import { changeSays, clinicRowId, markChange, offListChange, openingCardId, undoing } from "./changes";
 
 const opening = { id: "fortrea:a", title: "Healthy Men, age 18-55 needed" };
 const mark = (to: string | null) => ["/api/openings/mark", { id: "fortrea:a", mark: to }];
@@ -59,5 +59,34 @@ describe("taking a Clinic off the list from the page", () => {
       expect(change.heard).toBe("Fortrea, Madison, WI: put back on your list.");
       expect(change.lands).toBe(clinicRowId("fortrea-madison"));
     }
+  });
+});
+
+describe("saying what changed in a kept Opening", () => {
+  const today = "2026-11-30";
+
+  it("says the day an Opening went, without the year in this one", () => {
+    expect(changeSays({ kind: "gone", goneOn: "2026-11-28" }, today)).toBe("Gone from the Clinic's list on November 28.");
+    expect(changeSays({ kind: "gone", goneOn: "2025-12-02" }, today)).toBe("Gone from the Clinic's list on December 2, 2025.");
+  });
+
+  it("quotes the new dates or code as the Clinic gives them", () => {
+    expect(changeSays({ kind: "dates", now: "Dec 05 2026 - Dec 30 2026", back: false }, today)).toBe("Dates changed. Now: Dec 05 2026 - Dec 30 2026");
+    expect(changeSays({ kind: "code", now: "782641 1", back: false }, today)).toBe("Study code changed. Now: 782641 1");
+  });
+
+  it("says so when the Clinic's list no longer gives dates or a code", () => {
+    expect(changeSays({ kind: "dates", now: null, back: false }, today)).toBe("Dates changed. The Clinic's list no longer gives dates.");
+    expect(changeSays({ kind: "code", now: null, back: false }, today)).toBe("Study code changed. No study code given now.");
+  });
+
+  it("adds that it is back on the list, ending the Clinic's words first", () => {
+    expect(changeSays({ kind: "dates", now: "Dec 05 2026", back: true }, today)).toBe("Dates changed. Now: Dec 05 2026. Back on the Clinic's list.");
+    expect(changeSays({ kind: "dates", now: "Starts Dec 5.", back: true }, today)).toBe("Dates changed. Now: Starts Dec 5. Back on the Clinic's list.");
+    expect(changeSays({ kind: "code", now: null, back: true }, today)).toBe("Study code changed. No study code given now. Back on the Clinic's list.");
+  });
+
+  it("says an Opening is back when that is all that happened", () => {
+    expect(changeSays({ kind: "back" }, today)).toBe("Back on the Clinic's list.");
   });
 });

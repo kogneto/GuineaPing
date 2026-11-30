@@ -3,7 +3,8 @@ import type { Watch } from "../../shared/api";
 import { criteriaLine } from "../../shared/criteria";
 import { api } from "../api";
 import { Illustration } from "../components/Illustration";
-import { Link } from "../router";
+import { TrialsTabs } from "../components/TrialsTabs";
+import { Link, useScreen } from "../router";
 
 export function FollowButton({ watch, onChange }: { watch: Watch; onChange: (w: Watch) => void }) {
   const [busy, setBusy] = useState(false);
@@ -25,6 +26,7 @@ export function FollowButton({ watch, onChange }: { watch: Watch; onChange: (w: 
 export function WatchesPage() {
   const [watches, setWatches] = useState<Watch[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useScreen("Watches");
 
   useEffect(() => {
     api<Watch[]>("/api/watches").then(setWatches, (e: Error) => setError(e.message));
@@ -32,10 +34,17 @@ export function WatchesPage() {
 
   const replace = (w: Watch) => setWatches((list) => list?.map((x) => (x.id === w.id ? w : x)) ?? null);
 
-  if (error) return <p className="error">{error}</p>;
-  if (!watches) return <p className="muted">Loading…</p>;
+  if (error || !watches) {
+    return (
+      <div className="screen">
+        <TrialsTabs />
+        {error ? <p className="error">{error}</p> : <p className="muted">Loading…</p>}
+      </div>
+    );
+  }
   return (
-    <>
+    <div className="screen">
+      <TrialsTabs />
       <div className="title-row">
         <h1>Watches</h1>
         <Link to="/watches/new" className="button">
@@ -68,6 +77,6 @@ export function WatchesPage() {
           </li>
         ))}
       </ul>
-    </>
+    </div>
   );
 }

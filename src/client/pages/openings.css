@@ -1,0 +1,55 @@
+/* The Openings home: its title bar, status, far row, ends and sheets. Tokens only. */
+.openings .topbar-actions .btn { padding: 0 var(--s-3); font-size: var(--fs-14); }
+.changed-dot { display: inline-block; width: 8px; height: 8px; margin-left: var(--s-1); border-radius: 50%; background: var(--highlight); vertical-align: middle; }
+
+/* A link in a line of text keeps its small look and gets a 44px place to press. */
+.openings a.go, .openings button.link.go { position: relative; color: var(--accent); font-weight: 700; text-decoration: none; }
+.openings a.go::after, .openings button.link.go::after { content: ""; position: absolute; inset: -12px -8px; }
+.openings a.go:active, .openings button.link.go:active { opacity: 0.7; }
+.openings .status-line button.link.go { font-size: inherit; }
+.openings .sheet-says a.go { display: inline-block; }
+
+.openings .chips { flex-wrap: wrap; margin: var(--s-3) 0 var(--s-1); }
+.openings a.pill { text-decoration: none; }
+
+.openings .rows { margin-top: var(--s-1); }
+.openings .btn.more { margin: var(--s-4) 0; }
+.openings .group-head { margin-top: var(--s-4); }
+
+/* The farther row: one button, a heading for the group that follows it. */
+.far-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); width: calc(100% + 2 * var(--s-4)); min-height: 56px; margin: var(--s-2) calc(-1 * var(--s-4)) 0; padding: var(--s-3) var(--s-4); border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.far-text { display: grid; gap: var(--s-1); min-width: 0; }
+.far-title { font-size: var(--fs-16); font-weight: 700; }
+.far-sub { color: var(--muted); font-size: var(--fs-14); }
+.far-chev { flex: none; color: var(--muted); font-size: var(--fs-16); }
+.far-row:active { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+@media (hover: hover) { .far-row:hover { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); } }
+
+/* "Set aside" and "Taken off your list": rows that go somewhere, a chevron at the right. */
+.rows.ends { margin-top: var(--s-5); border-top: 1px solid var(--line); }
+.end-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 44px; font-size: var(--fs-16); font-weight: 700; }
+.end-row span:last-child { color: var(--muted); }
+
+.openings .foot { margin: var(--s-5) 0 var(--s-4); color: var(--muted); font-size: var(--fs-12); line-height: 1.5; }
+
+/* The sheets. */
+.choices { display: grid; gap: var(--s-2); margin-top: var(--s-2); }
+.choice { display: grid; gap: var(--s-1); width: 100%; min-height: 56px; padding: var(--s-3) var(--s-4); border: 1px solid var(--field-line); border-radius: var(--radius); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.choice-name { font-size: var(--fs-16); font-weight: 700; }
+.choice-says { color: var(--muted); font-size: var(--fs-14); line-height: 1.4; }
+.choice[aria-pressed="true"] { border: 2px solid var(--accent); padding: calc(var(--s-3) - 1px) calc(var(--s-4) - 1px); background: var(--accent-soft); }
+.choice[aria-pressed="true"] .choice-name { color: var(--accent); }
+.choice[aria-disabled="true"] { opacity: 0.6; cursor: default; }
+.choice:active:not([aria-disabled="true"]) { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+@media (hover: hover) { .choice:not([aria-disabled="true"]):hover { background: color-mix(in srgb, var(--accent) 8%, transparent); } }
+.choice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.sheet-body .group-head { margin-top: var(--s-4); }
+.sheet-body .chips { margin: var(--s-2) 0; }
+.sheet-says { margin: var(--s-2) 0; color: var(--muted); font-size: var(--fs-14); line-height: 1.4; }
+.sheet-says.last { margin-top: var(--s-5); }
+.date-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); margin: var(--s-2) 0; }
+.date-boxes label { display: grid; gap: var(--s-1); font-size: var(--fs-14); font-weight: 700; }
+.date-boxes input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 var(--s-3); border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-16); font-weight: 400; }
+.date-boxes input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sheet-foot > .btn.wide { flex: 2; }
