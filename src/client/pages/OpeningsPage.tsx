@@ -224,7 +224,7 @@ function Home({ clinics, profile, studies }: { clinics: ClinicItem[]; profile: P
       <StatusLine lead>{lead}</StatusLine>
       {waitingUntil ? (
         <StatusLine>
-          <Go to="/profile">Your waiting period runs until {sayDayHere(waitingUntil, today)}</Go>
+          <Go to="/waiting">Your waiting period runs until {sayDayHere(waitingUntil, today)}</Go>
         </StatusLine>
       ) : !hasZip ? (
         <StatusLine>

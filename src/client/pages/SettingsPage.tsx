@@ -1,14 +1,19 @@
 import "./you.css";
 import { useState } from "react";
 import type { Me } from "../../shared/api";
+import { todayHere } from "../../shared/days";
+import type { PastStudy } from "../../shared/waiting";
 import { api } from "../api";
+import { useData } from "../cache";
 import { Chip, RowLink, StatusLine, TopBar } from "../kit";
 import { useScreen } from "../router";
 import { THEMES, THEME_LABELS, setTheme, storedTheme, type Theme } from "../theme";
 import { Members } from "./MembersPage";
+import { rowState } from "./waitingView";
 
 const ROWS = [
-  { to: "/profile", name: "Profile and waiting period", says: "Where you live, how far you'd travel, your facts, your past studies" },
+  { to: "/profile", name: "Profile", says: "Where you live, how far you'd travel, your facts" },
+  { to: "/waiting", name: "Waiting period", says: null },
   { to: "/devices", name: "Pushes", says: "Which phones and computers get them" },
   { to: "/clinics/all", name: "Clinics", says: "Which Clinics push you a new Opening" },
 ];
@@ -18,6 +23,8 @@ export function SettingsPage({ me }: { me: Me | null }) {
   useScreen("You");
   const [theme, setChosen] = useState<Theme>(storedTheme);
   const [error, setError] = useState<string | null>(null);
+  // The Waiting period row says where it stands; while that is not known it says nothing.
+  const waiting = rowState(useData<PastStudy[]>("/api/past-studies").data, todayHere());
   const choose = (t: Theme) => {
     setTheme(t);
     setChosen(t);
@@ -42,7 +49,7 @@ export function SettingsPage({ me }: { me: Me | null }) {
             <span className="you-row">
               <span className="you-row-text">
                 <span className="strong">{r.name}</span>
-                <span className="muted fs-14">{r.says}</span>
+                {(r.to === "/waiting" ? waiting : r.says) && <span className="muted fs-14">{r.to === "/waiting" ? waiting : r.says}</span>}
               </span>
               <span className="you-chevron" aria-hidden="true">
                 ›

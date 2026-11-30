@@ -16,6 +16,7 @@ import { OpeningPage } from "./pages/OpeningPage";
 import { OpeningsPage } from "./pages/OpeningsPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { WaitingPage } from "./pages/WaitingPage";
 import { WatchEditorPage } from "./pages/WatchEditorPage";
 import { WatchesPage } from "./pages/WatchesPage";
 import { WatchPage } from "./pages/WatchPage";
@@ -41,6 +42,7 @@ function route(path: string, me: Me | null) {
   // "/members" is where the group list used to live; old links and Home Screen shortcuts still land somewhere.
   if (path === "/settings" || path === "/members") return <SettingsPage me={me} />;
   if (path === "/profile") return <ProfilePage />;
+  if (path === "/waiting") return <WaitingPage />;
   if (path === "/watches") return <WatchesPage />;
   if (path === "/watches/new") return <WatchEditorPage />;
   if ((m = /^\/watches\/([\w-]+)\/edit$/.exec(path))) return <WatchEditorPage id={m[1]!} />;
@@ -77,7 +79,7 @@ const under = (path: string, base: string) => path === base || path.startsWith(`
 export function sectionOf(path: string): Section | null {
   if (path === "/" || path.startsWith("/clinics") || under(path, "/openings") || under(path, "/kept") || under(path, "/aside")) return "openings";
   if (under(path, "/alerts") || under(path, "/watches")) return "trials";
-  if (under(path, "/settings") || under(path, "/members") || under(path, "/profile") || under(path, "/devices")) return "you";
+  if (under(path, "/settings") || under(path, "/members") || under(path, "/profile") || under(path, "/waiting") || under(path, "/devices")) return "you";
   return null;
 }
 

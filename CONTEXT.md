@@ -15,11 +15,11 @@ A few facts a Member gives about themselves: the year they were born, their sex,
 _Avoid_: Account, settings (You is a screen; the Profile is one of the things reached from it), preferences
 
 **Past study**:
-A study a Member took part in, as they wrote it down: the day it ended, the day of their last dose if they know it, and how many days they must wait. Only that Member sees it.
+A study a Member took part in, as they wrote it down: the day it ended, the day of their last dose if they know it, and how many days they must wait. Only that Member sees it. Past studies are kept and changed on the Waiting period screen, under You, not on the Profile.
 _Avoid_: Participation, enrolment, history
 
 **Waiting period**:
-The days a Member waits after a Past study before joining another: from the later of the day it ended and the day of the last dose, 30 days unless the Member says otherwise. It is the Member's own reminder, worked out from what they typed. GuineaPing checks no registry, and each study sets its own rule. When it ends the Member is told once: a line in their Alert list, and a Push that says only that there is a note to read.
+The days a Member waits after a Past study before joining another: from the later of the day it ended and the day of the last dose, 30 days unless the Member says otherwise. It is the Member's own reminder, worked out from what they typed, and it has its own screen under You, Waiting period, which shows it first and is where Past studies are added, changed and removed. That screen can set the limit on when Openings start to the day the wait ends, but only when the Member presses it. GuineaPing checks no registry, and each study sets its own rule. When it ends the Member is told once: a line in their Alert list, and a Push that says only that there is a note to read.
 _Avoid_: Washout (the clinics' word; say it once when explaining), cooldown, lockout
 
 **Device**:
@@ -87,7 +87,7 @@ What appears on a Member's Devices when Alerts are created or get an Update, or 
 _Avoid_: Notification (the phone's or browser's own word for what a Member allows: say it only where they turn Pushes on), ping, Alert (an Alert is the record; a Push is how it is announced)
 
 **Alert list**:
-Every Alert a Member has received, newest first, each marked read or unread. The record of truth when a push is missed or a Member has no Device.
+Every Alert a Member has received, newest first, each marked read or unread, with any notes among them. It can be shown as All, Interested or Not for me, and when it has nothing in it says so and points to the Member's Watches. The record of truth when a push is missed or a Member has no Device.
 _Avoid_: Inbox, feed, history, notifications
 
 ### Clinics

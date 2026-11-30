@@ -67,7 +67,7 @@ function Points({ points }: { points: Point[] }) {
                 const fact = factFor(topic, facts.profile, facts.studies, now);
                 return (
                   <p key={topic} className={fact.missing ? "ap-fact ap-missing" : "ap-fact"}>
-                    {fact.missing ? <Link to="/profile">{fact.text}</Link> : fact.text}
+                    {fact.missing ? <Link to={topic === "study" ? "/waiting" : "/profile"}>{fact.text}</Link> : fact.text}
                   </p>
                 );
               })}

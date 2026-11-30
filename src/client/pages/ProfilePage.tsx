@@ -1,177 +1,216 @@
-import { Link, useScreen } from "../router";
-import { useEffect, useState, type FormEvent } from "react";
+import "./profile.css";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { DISTANCES, type Profile, type Sex } from "../../shared/api";
+import { todayHere } from "../../shared/days";
+import type { PastStudy } from "../../shared/waiting";
 import { api } from "../api";
-import { WaitingPeriods } from "../components/WaitingPeriods";
-
-const split = (s: string) =>
-  s
-    .split(/[,;\n]/)
-    .map((x) => x.trim())
-    .filter(Boolean);
+import { dropCached, setCached, useData } from "../cache";
+import { failureReason } from "../changes";
+import { ActionBar, Async, Field, RowLink, TopBar, useToast } from "../kit";
+import { useLeaveGuard, useScreen } from "../router";
+import { bodyFrom, fieldOfProblem, formFrom, isChanged, type ProfileField, type ProfileForm as Form } from "./profileView";
+import { rowState } from "./waitingView";
 
 /** The Member's Profile: a few facts about them, which only they see. */
 export function ProfilePage() {
   useScreen("Profile");
-  const [loaded, setLoaded] = useState(false);
-  const [birthYear, setBirthYear] = useState("");
-  const [sex, setSex] = useState<Sex | "">("");
-  const [zip, setZip] = useState("");
-  const [miles, setMiles] = useState<number>(50);
-  const [healthy, setHealthy] = useState(false);
-  const [conditions, setConditions] = useState("");
-  const [feet, setFeet] = useState("");
-  const [inches, setInches] = useState("");
-  const [weight, setWeight] = useState("");
-  const [nicotine, setNicotine] = useState<"yes" | "no" | "">("");
-  const [lastDonation, setLastDonation] = useState("");
+  const profile = useData<Profile>("/api/profile");
+  return (
+    <div className="screen pf">
+      <TopBar title="Profile" back={{ to: "/settings", label: "You" }} />
+      <Async state={profile} what="your Profile" rows={4}>
+        {(p) => <ProfileForm initial={p} />}
+      </Async>
+    </div>
+  );
+}
+
+/** Puts focus on the screen's h1 when the control that had it has just gone (the bar after a save), so it never falls to the body. */
+function focusTitleIfLost() {
+  requestAnimationFrame(() => {
+    const at = document.activeElement;
+    if (at && at !== document.body && at.isConnected) return;
+    document.querySelector<HTMLElement>("main h1, h1")?.focus({ preventScroll: true });
+  });
+}
+
+/**
+ * The form. It is filled in once, from the Profile as it was when the screen opened: the cached Profile
+ * changing under it (the refresh on arrival, or the answer to its own save) never overwrites what is typed.
+ */
+function ProfileForm({ initial }: { initial: Profile }) {
+  const { say } = useToast();
+  const studies = useData<PastStudy[]>("/api/past-studies");
+  const [was, setWas] = useState<Form>(() => formFrom(initial));
+  const [form, setForm] = useState<Form>(was);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [problem, setProblem] = useState<{ field: ProfileField | null; text: string } | null>(null);
+  const refs = useRef<Partial<Record<ProfileField, HTMLElement | null>>>({});
+  const reg = (k: ProfileField) => (el: HTMLElement | null) => {
+    refs.current[k] = el;
+  };
 
+  const dirty = isChanged(form, was);
+  useLeaveGuard(dirty);
+  // A problem belongs to the changes that were sent: with nothing changed there is nothing to show it against.
+  const shown = dirty ? problem : null;
+  const set = <K extends ProfileField>(k: K, v: Form[K]) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    setProblem((p) => (p?.field === k ? null : p));
+  };
+  const errorOf = (k: ProfileField) => (shown?.field === k ? shown.text : undefined);
+
+  // The field the server named takes focus once its problem is on the page.
   useEffect(() => {
-    api<Profile>("/api/profile").then(
-      (p) => {
-        setBirthYear(p.birthYear === null ? "" : String(p.birthYear));
-        setSex(p.sex ?? "");
-        setZip(p.zip ?? "");
-        setMiles(p.miles ?? 50);
-        setHealthy(p.healthyVolunteer);
-        setConditions(p.conditions.join(", "));
-        setFeet(p.heightIn === null ? "" : String(Math.floor(p.heightIn / 12)));
-        setInches(p.heightIn === null ? "" : String(Math.round((p.heightIn % 12) * 10) / 10));
-        setWeight(p.weightLb === null ? "" : String(p.weightLb));
-        setNicotine(p.nicotine ?? "");
-        setLastDonation(p.lastDonationOn ?? "");
-        setLoaded(true);
-      },
-      (e: Error) => setMessage({ kind: "error", text: e.message }),
-    );
-  }, []);
+    if (problem?.field) refs.current[problem.field]?.focus();
+  }, [problem]);
 
-  const save = async (e: FormEvent) => {
-    e.preventDefault();
+  const save = async (e?: FormEvent) => {
+    e?.preventDefault();
+    if (busy || !dirty) return;
     setBusy(true);
-    setMessage(null);
+    setProblem(null);
+    const sent = form;
     try {
-      // Height is typed as feet and inches and kept as inches. Text that isn't a number is sent as it is, so the server can say so.
-      const heightIn = feet.trim() || inches.trim() ? Number(feet.trim() || 0) * 12 + Number(inches.trim() || 0) : null;
-      await api<Profile>("/api/profile", "PUT", {
-        birthYear: birthYear.trim() || null,
-        sex: sex || null,
-        zip: zip.trim() || null,
-        miles,
-        healthyVolunteer: healthy,
-        conditions: split(conditions),
-        heightIn: heightIn === null ? null : Number.isFinite(heightIn) ? heightIn : "x",
-        weightLb: weight.trim() || null,
-        nicotine: nicotine || null,
-        lastDonationOn: lastDonation || null,
-      });
-      setMessage({ kind: "ok", text: "Saved." });
+      const saved = await api<Profile>("/api/profile", "PUT", bodyFrom(sent));
+      setCached<Profile>("/api/profile", () => saved);
+      // Distances come from the ZIP code.
+      dropCached("/api/clinics");
+      dropCached("/api/kept");
+      setWas(sent);
+      say("Profile saved.");
+      focusTitleIfLost();
     } catch (err) {
-      setMessage({ kind: "error", text: (err as Error).message });
+      setProblem({ field: fieldOfProblem(err instanceof Error ? err.message : ""), text: failureReason(err) });
     } finally {
       setBusy(false);
     }
   };
+  const undo = () => {
+    setForm(was);
+    setProblem(null);
+    say("Changes undone.");
+    focusTitleIfLost();
+  };
 
-  if (!loaded) return message ? <p className="error">{message.text}</p> : <p className="muted">Loading…</p>;
+  const today = todayHere();
+  const waiting = rowState(studies.data, today);
+
   return (
-    <div className="narrow">
-      <p className="crumb">
-        <Link to="/settings">← You</Link>
-      </p>
-      <h1>Your profile</h1>
-      <p className="muted">
-        Only you see this. It fills in new Watches for you, and shows how far each trial's nearest site is from you. Everything is optional.
-      </p>
-      <form className="form" onSubmit={save}>
-        <div className="inline-fields">
-          <label>
-            Year you were born
-            <input value={birthYear} onChange={(e) => setBirthYear(e.target.value)} inputMode="numeric" maxLength={4} placeholder="1980" className="short" />
-          </label>
-          <label>
-            Sex
-            <select value={sex} onChange={(e) => setSex(e.target.value as Sex | "")}>
+    <>
+      <p className="pf-lead">Only you see this. It sets where distances are measured from, and fills in new Watches. Everything is optional.</p>
+      <form id="pf-form" onSubmit={save} noValidate>
+        <h2 className="group-head">Where you are</h2>
+        <Field label="US ZIP code" error={errorOf("zip")}>
+          {(p) => <input {...p} ref={reg("zip")} value={form.zip} onChange={(e) => set("zip", e.target.value)} inputMode="numeric" autoComplete="postal-code" maxLength={5} placeholder="02139" />}
+        </Field>
+        <Field label="How far you'd travel" hint="Where the distance limit on Openings starts, and what a new Watch is filled in with. Kept only with a ZIP code." error={errorOf("miles")}>
+          {(p) => (
+            <select {...p} ref={reg("miles")} value={form.miles} onChange={(e) => set("miles", Number(e.target.value))}>
+              {DISTANCES.map((d) => (
+                <option key={d} value={d}>
+                  {d} miles
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+
+        <h2 className="group-head">About you</h2>
+        <p className="pf-says">
+          Many studies set limits on BMI, weight, nicotine and recent donations. Give what you like, and each Alert shows your own fact beside the study's line. GuineaPing never decides whether you can join.
+        </p>
+        <Field label="Year you were born" error={errorOf("birthYear")}>
+          {(p) => <input {...p} ref={reg("birthYear")} value={form.birthYear} onChange={(e) => set("birthYear", e.target.value)} inputMode="numeric" maxLength={4} placeholder="1980" />}
+        </Field>
+        <Field label="Sex" error={errorOf("sex")}>
+          {(p) => (
+            <select {...p} ref={reg("sex")} value={form.sex} onChange={(e) => set("sex", e.target.value as Sex | "")}>
               <option value="">Not given</option>
               <option value="FEMALE">Female</option>
               <option value="MALE">Male</option>
             </select>
-          </label>
-        </div>
-        <fieldset>
-          <legend>Where you are</legend>
-          <div className="inline-fields">
-            <label>
-              US ZIP code
-              <input value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" autoComplete="postal-code" maxLength={5} placeholder="02139" className="short" />
-            </label>
-            <label>
-              How far you'd travel
-              <select value={miles} onChange={(e) => setMiles(Number(e.target.value))}>
-                {DISTANCES.map((d) => (
-                  <option key={d} value={d}>
-                    {d} miles
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </fieldset>
-        <label className="check">
-          <input type="checkbox" checked={healthy} onChange={(e) => setHealthy(e.target.checked)} />
+          )}
+        </Field>
+        <Field label="Height" error={errorOf("feet")}>
+          {(p) => (
+            <div className="pf-height">
+              <input {...p} ref={reg("feet")} aria-label="Height, feet" value={form.feet} onChange={(e) => set("feet", e.target.value)} inputMode="numeric" maxLength={1} placeholder="5" />
+              <span aria-hidden="true">feet</span>
+              <input
+                aria-label="Height, inches"
+                aria-describedby={p["aria-describedby"]}
+                aria-invalid={p["aria-invalid"]}
+                value={form.inches}
+                onChange={(e) => {
+                  set("inches", e.target.value);
+                  setProblem((q) => (q?.field === "feet" ? null : q));
+                }}
+                inputMode="decimal"
+                maxLength={4}
+                placeholder="9"
+              />
+              <span aria-hidden="true">inches</span>
+            </div>
+          )}
+        </Field>
+        <Field label="Weight, pounds" error={errorOf("weight")}>
+          {(p) => <input {...p} ref={reg("weight")} value={form.weight} onChange={(e) => set("weight", e.target.value)} inputMode="decimal" maxLength={5} placeholder="165" />}
+        </Field>
+        <Field label="Do you use nicotine?" error={errorOf("nicotine")}>
+          {(p) => (
+            <select {...p} ref={reg("nicotine")} value={form.nicotine} onChange={(e) => set("nicotine", e.target.value as "yes" | "no" | "")}>
+              <option value="">Not given</option>
+              <option value="no">No</option>
+              <option value="yes">Yes: smoking, vaping, patches or other</option>
+            </select>
+          )}
+        </Field>
+
+        <h2 className="group-head">What you'd join</h2>
+        <label className="check-row">
+          <input type="checkbox" checked={form.healthy} onChange={(e) => set("healthy", e.target.checked)} />
           I'd join studies as a healthy volunteer
         </label>
-        <label>
-          Conditions you have <span className="muted">(optional)</span>
-          <input value={conditions} onChange={(e) => setConditions(e.target.value)} placeholder="asthma" />
-          <span className="hint">Only for studies that look for people with a condition. Separate several with commas.</span>
-        </label>
-        <fieldset>
-          <legend>For points to check</legend>
-          <span className="hint">
-            Many studies set limits on BMI, weight, nicotine and recent donations. Give what you like, and each Alert shows your own fact beside the study's line. GuineaPing never decides whether you can join.
-          </span>
-          <div className="inline-fields">
-            <label>
-              Height, feet
-              <input value={feet} onChange={(e) => setFeet(e.target.value)} inputMode="numeric" maxLength={1} placeholder="5" className="short" />
-            </label>
-            <label>
-              inches
-              <input value={inches} onChange={(e) => setInches(e.target.value)} inputMode="decimal" maxLength={4} placeholder="9" className="short" />
-            </label>
-            <label>
-              Weight, pounds
-              <input value={weight} onChange={(e) => setWeight(e.target.value)} inputMode="decimal" maxLength={5} placeholder="165" className="short" />
-            </label>
-          </div>
-          <div className="inline-fields">
-            <label>
-              Do you use nicotine?
-              <select value={nicotine} onChange={(e) => setNicotine(e.target.value as "yes" | "no" | "")}>
-                <option value="">Not given</option>
-                <option value="no">No</option>
-                <option value="yes">Yes: smoking, vaping, patches or other</option>
-              </select>
-            </label>
-            <label>
-              Last blood or plasma donation <span className="muted">(optional)</span>
-              <input type="date" value={lastDonation} onChange={(e) => setLastDonation(e.target.value)} />
-            </label>
-          </div>
-        </fieldset>
-        {message && (
-          <p className={message.kind === "error" ? "error" : "muted"} role="status">
-            {message.text}
-          </p>
-        )}
-        <button type="submit" disabled={busy}>
-          {busy ? "Saving…" : "Save"}
-        </button>
+        <Field label="Conditions you have" optional hint="Only for studies that look for people with a condition. Separate several with commas.">
+          {(p) => <input {...p} value={form.conditions} onChange={(e) => set("conditions", e.target.value)} placeholder="asthma" />}
+        </Field>
+
+        <h2 className="group-head">Last donation</h2>
+        <Field label="Last blood or plasma donation" optional error={errorOf("lastDonation")}>
+          {(p) => <input {...p} ref={reg("lastDonation")} type="date" value={form.lastDonation} onChange={(e) => set("lastDonation", e.target.value)} />}
+        </Field>
       </form>
-      <WaitingPeriods />
-    </div>
+
+      <div className="rows pf-foot">
+        <RowLink to="/waiting">
+          <span className="pf-row">
+            <span className="pf-row-text">
+              <span className="strong">Waiting period</span>
+              {waiting && <span className="muted fs-14">{waiting}</span>}
+            </span>
+            <span className="pf-chevron" aria-hidden="true">
+              ›
+            </span>
+          </span>
+        </RowLink>
+      </div>
+
+      {dirty && (
+        <ActionBar>
+          {shown && !shown.field && (
+            <p className="pf-bar-error" role="alert">
+              {shown.text}
+            </p>
+          )}
+          <button type="button" className="btn quiet" onClick={undo}>
+            Undo changes
+          </button>
+          <button type="submit" form="pf-form" className="btn" aria-busy={busy}>
+            {busy ? "Saving…" : "Save"}
+          </button>
+        </ActionBar>
+      )}
+    </>
   );
 }
