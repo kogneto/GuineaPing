@@ -1,0 +1,18 @@
+/* Kept and Set aside: the lines under a row that are not part of its link, and the foot of Kept. */
+
+/* What changed, or the button that puts an Opening back, under a row's own text. */
+.kept-change { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-1) 0 0; }
+.kept-change p { margin: 0; flex: 1; min-width: 0; font-size: var(--fs-14); line-height: 1.4; color: var(--text); overflow-wrap: anywhere; }
+.kept-change .btn { flex: none; margin-left: auto; font-size: var(--fs-14); }
+
+.aside-says { margin: 0 0 var(--s-2); }
+
+.kept-more { display: flex; width: 100%; margin-top: var(--s-4); }
+
+/* "N kept Openings are at Clinics you took off your list." */
+.kept-off { margin: var(--s-5) 0 0; font-size: var(--fs-14); line-height: 1.4; color: var(--muted); }
+.kept-off a { display: inline-block; min-height: 44px; line-height: 44px; font-weight: 700; }
+
+.kept-aside { display: flex; text-decoration: none; align-items: center; min-height: 44px; margin-top: var(--s-4); font-size: var(--fs-16); font-weight: 700; }
+.kept-foot { margin: var(--s-2) 0 var(--s-5); }
+.kept-gone { margin: var(--s-1) 0 0; line-height: 1.4; }

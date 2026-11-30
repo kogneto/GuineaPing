@@ -1,7 +1,7 @@
 {
   "name": "GuineaPing",
   "short_name": "GuineaPing",
-  "description": "Alerts when a new clinical trial matches a Watch you follow.",
+  "description": "New Openings at research Clinics near you, and Alerts when a clinical trial matches a Watch you follow.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

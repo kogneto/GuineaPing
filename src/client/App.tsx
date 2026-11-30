@@ -1,25 +1,42 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import type { CheckStatus, Me } from "../shared/api";
-import { ago, api, type ApiError } from "./api";
+import { api, type ApiError } from "./api";
+import { toApiError } from "./cache";
 import { Illustration } from "./components/Illustration";
+import { TabIcon, type TabName } from "./components/TabIcon";
+import { StatusContext, Toast, ToastProvider } from "./kit";
 import { AlertPage } from "./pages/AlertPage";
 import { AlertsPage } from "./pages/AlertsPage";
+import { AsidePage } from "./pages/AsidePage";
+import { ClinicPage } from "./pages/ClinicPage";
 import { ClinicsPage } from "./pages/ClinicsPage";
 import { DevicesPage } from "./pages/DevicesPage";
-import { SettingsPage } from "./pages/SettingsPage";
+import { KeptPage } from "./pages/KeptPage";
+import { OpeningPage } from "./pages/OpeningPage";
+import { OpeningsPage } from "./pages/OpeningsPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { WatchEditorPage } from "./pages/WatchEditorPage";
 import { WatchesPage } from "./pages/WatchesPage";
 import { WatchPage } from "./pages/WatchPage";
-import { TabIcon } from "./components/TabIcon";
-import { Link, usePath } from "./router";
+import { Link, useLocation, useScreen } from "./router";
 import { useUnread } from "./unread";
+
+// The kit's drawing board, for building and looking at the pieces. It exists on a developer's machine only.
+const isLocal = typeof location !== "undefined" && location.hostname === "localhost";
+const KitPage = lazy(() => import("./kit/KitPage").then((m) => ({ default: m.KitPage })));
 
 function route(path: string, me: Me | null) {
   let m: RegExpExecArray | null;
   if ((m = /^\/alerts\/([\w-]+)$/.exec(path))) return <AlertPage id={m[1]!} />;
   // The app opens on Openings: they change every hour, and are what most Members come for.
-  if (path === "/" || path === "/clinics") return <ClinicsPage />;
+  // "/clinics" was this page's address before the Clinics screen had its own: old Pushes and Home Screen icons still open it.
+  if (path === "/" || path === "/clinics") return <OpeningsPage />;
+  if ((m = /^\/openings\/([0-9a-z]{1,20})$/.exec(path))) return <OpeningPage openingRef={m[1]!} />;
+  if (path === "/clinics/all") return <ClinicsPage />;
+  if ((m = /^\/clinics\/([\w-]+)$/.exec(path))) return <ClinicPage id={m[1]!} />;
+  if (path === "/kept") return <KeptPage />;
+  if (path === "/aside") return <AsidePage />;
   if (path === "/devices") return <DevicesPage />;
   // "/members" is where the group list used to live; old links and Home Screen shortcuts still land somewhere.
   if (path === "/settings" || path === "/members") return <SettingsPage me={me} />;
@@ -29,14 +46,22 @@ function route(path: string, me: Me | null) {
   if ((m = /^\/watches\/([\w-]+)\/edit$/.exec(path))) return <WatchEditorPage id={m[1]!} />;
   if ((m = /^\/watches\/([\w-]+)$/.exec(path))) return <WatchPage id={m[1]!} />;
   if (path === "/alerts") return <AlertsPage />;
+  if (path === "/kit" && isLocal) {
+    return (
+      <Suspense fallback={null}>
+        <KitPage />
+      </Suspense>
+    );
+  }
   return <NotFound />;
 }
 
 function NotFound() {
+  useScreen("Not found");
   return (
     <div className="empty">
       <Illustration name="lost" />
-      <p className="empty-title">There's no page here</p>
+      <h1 className="empty-title">There's no page here</h1>
       <p className="muted">
         The link may be old or mistyped. <Link to="/">Go to Openings</Link>.
       </p>
@@ -44,126 +69,129 @@ function NotFound() {
   );
 }
 
-const isLocal = location.hostname === "localhost";
+type Section = "openings" | "trials" | "you";
 
-export function App() {
-  const path = usePath();
-  const [me, setMe] = useState<Me | null>(null);
-  const [status, setStatus] = useState<CheckStatus | null>(null);
-  const [signedOut, setSignedOut] = useState(false);
-  const [removed, setRemoved] = useState<string | null>(null);
-  const unread = useUnread(path);
+const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 
-  useEffect(() => {
-    api<Me>("/api/me").then(setMe, (e: ApiError) => (e.status === 403 ? setRemoved(e.message) : setSignedOut(true)));
-    api<CheckStatus>("/api/status").then(setStatus, () => {});
-  }, []);
+/** Which tab a path belongs to, by its start. A path that is none of them (a page that does not exist) has no tab. */
+export function sectionOf(path: string): Section | null {
+  if (path === "/" || path.startsWith("/clinics") || under(path, "/openings") || under(path, "/kept") || under(path, "/aside")) return "openings";
+  if (under(path, "/alerts") || under(path, "/watches")) return "trials";
+  if (under(path, "/settings") || under(path, "/members") || under(path, "/profile") || under(path, "/devices")) return "you";
+  return null;
+}
 
-  if (removed) {
-    return (
-      <main className="page narrow">
-        <div className="empty">
-          <Illustration name="goodbye" />
-          <h1>GuineaPing</h1>
-          <p>{removed}</p>
-        </div>
-      </main>
-    );
-  }
-  if (signedOut) {
-    return (
-      <main className="page narrow">
-        <div className="empty">
-          <Illustration name="welcome" />
-          <h1>GuineaPing</h1>
-          <p>You're not signed in. Reload the page to sign in with your email address.</p>
-        </div>
-      </main>
-    );
-  }
+const TABS: { to: string; label: string; section: Section; icon: TabName }[] = [
+  { to: "/", label: "Openings", section: "openings", icon: "openings" },
+  { to: "/alerts", label: "Trials", section: "trials", icon: "trials" },
+  { to: "/settings", label: "You", section: "you", icon: "you" },
+];
 
-  const section =
-    path === "/" || path === "/clinics"
-      ? "clinics"
-      : path.startsWith("/alerts")
-        ? "alerts"
-        : path.startsWith("/watches")
-          ? "watches"
-          : ["/settings", "/members", "/devices", "/profile"].includes(path)
-            ? "settings"
-            : null;
+/** Why the Member's own record could not be read, as a page: it has the one h1 and a way on. */
+type Gate = { kind: "removed"; message: string } | { kind: "session" } | { kind: "unreachable"; message: string };
+
+function gateFrom(e: unknown): Gate {
+  const err: ApiError = toApiError(e);
+  if (err.status === 403) return { kind: "removed", message: err.message };
+  // 401, or a reply that is not JSON (the sign-in page of Cloudflare Access): the session lapsed.
+  if (err.status === 401) return { kind: "session" };
+  return { kind: "unreachable", message: err.status === 0 ? "Check your connection, then try again." : err.message };
+}
+
+function GatePage({ gate, retry }: { gate: Gate; retry: () => void }) {
   return (
-    <>
-      <header className="top">
-        <Link to="/" className="brand">
-          GuineaPing
-        </Link>
-        <nav>
-          <Link to="/" className={section === "clinics" ? "active" : ""}>
-            <TabIcon name="clinics" />
-            Openings
-          </Link>
-          <Link to="/alerts" className={section === "alerts" ? "active" : ""}>
-            <TabIcon name="alerts" />
-            Alerts
-            {unread > 0 && (
-              <span className="tab-count">
-                {unread > 9 ? "9+" : unread}
-                <span className="visually-hidden"> unread</span>
-              </span>
-            )}
-          </Link>
-          <Link to="/watches" className={section === "watches" ? "active" : ""}>
-            <TabIcon name="watches" />
-            Watches
-          </Link>
-          <Link to="/settings" className={section === "settings" ? "active" : ""}>
-            <TabIcon name="settings" />
-            Settings
-          </Link>
-        </nav>
-        {me && (
-          <Link to="/settings" className={section === "settings" ? "who active" : "who"} aria-label="Settings">
-            <span className="who-initial" aria-hidden="true">
-              {me.email.slice(0, 1).toUpperCase()}
-            </span>
-            <span className="who-email">{me.email}</span>
-          </Link>
+    <main className="page narrow">
+      <div className="empty">
+        {gate.kind === "removed" ? (
+          <>
+            <Illustration name="goodbye" />
+            <h1>GuineaPing</h1>
+            <p>{gate.message}</p>
+          </>
+        ) : gate.kind === "session" ? (
+          <>
+            <Illustration name="welcome" />
+            <h1>Your session may have ended</h1>
+            <p>Reload the page to sign in with your email address.</p>
+            <button type="button" className="btn" onClick={() => location.reload()}>
+              Reload
+            </button>
+          </>
+        ) : (
+          <>
+            <Illustration name="errorPhone" />
+            <h1>Can't reach GuineaPing</h1>
+            <p>{gate.message}</p>
+            <div className="gate-actions">
+              <button type="button" className="btn" onClick={retry}>
+                Try again
+              </button>
+              {/* A lapsed sign-in can look like a lost connection from here, and a reload is what fixes it. */}
+              <button type="button" className="btn quiet" onClick={() => location.reload()}>
+                Reload
+              </button>
+            </div>
+          </>
         )}
-      </header>
-      {status?.stale && (
-        <div className="banner" role="status">
-          <Illustration name="errorPhone" size="xs" />
-          {status.lastCheckedAt
-            ? `ClinicalTrials.gov was last checked ${ago(status.lastCheckedAt)}. New trials will appear once checks work again.`
-            : "Checks of ClinicalTrials.gov are failing. New trials will appear once they work again."}
-        </div>
-      )}
-      <main className="page">{route(path, me)}</main>
-      <footer className="foot">
-        {status?.lastCheckedAt ? `Last checked ${ago(status.lastCheckedAt)}` : "Not checked yet"}
-        {isLocal && <DevCheckButton onDone={setStatus} />}
-      </footer>
-    </>
+      </div>
+    </main>
   );
 }
 
-/** Local development only: the Worker refuses this route anywhere but localhost. */
-function DevCheckButton({ onDone }: { onDone: (s: CheckStatus) => void }) {
-  const [busy, setBusy] = useState(false);
-  const run = async () => {
-    setBusy(true);
-    try {
-      const r = await api<{ ok: boolean; alertsCreated: number; error?: string }>("/api/dev/check", "POST");
-      alert(r.ok ? `Check done: ${r.alertsCreated} new Alert(s). Reload to see them.` : `Check failed: ${r.error}`);
-      onDone(await api<CheckStatus>("/api/status"));
-    } finally {
-      setBusy(false);
-    }
-  };
+export function App() {
+  const { path } = useLocation();
+  const [me, setMe] = useState<Me | null>(null);
+  const [status, setStatus] = useState<CheckStatus | null>(null);
+  const [gate, setGate] = useState<Gate | null>(null);
+  const unread = useUnread(path);
+
+  const loadMe = useCallback(() => {
+    setGate(null);
+    api<Me>("/api/me").then(setMe, (e: unknown) => setGate(gateFrom(e)));
+  }, []);
+  const refresh = useCallback(() => api<CheckStatus>("/api/status").then(setStatus, () => {}), []);
+  useEffect(() => {
+    loadMe();
+    void refresh();
+  }, [loadMe, refresh]);
+  const checks = useMemo(() => ({ status, refresh }), [status, refresh]);
+
+  if (gate) return <GatePage gate={gate} retry={loadMe} />;
+
+  const here = sectionOf(path);
   return (
-    <button className="link" onClick={run} disabled={busy}>
-      {busy ? "Checking…" : "Run a Check now (dev)"}
-    </button>
+    <StatusContext.Provider value={checks}>
+      <ToastProvider>
+        <header className="shell-top">
+          <div className="shell-top-in">
+            <Link to="/" className="wordmark">
+              GuineaPing
+            </Link>
+            <nav className="tabs" aria-label="Main">
+              {TABS.map((t) => (
+                <Link key={t.section} to={t.to} className="tab" aria-current={here === t.section ? "page" : undefined}>
+                  <TabIcon name={t.icon} />
+                  <span>{t.label}</span>
+                  {t.section === "trials" && unread > 0 && (
+                    <span className="tab-badge">
+                      {unread > 9 ? "9+" : unread}
+                      <span className="visually-hidden"> unread</span>
+                    </span>
+                  )}
+                  {t.section === "trials" && status?.stale && (
+                    <>
+                      <span className="tab-dot" aria-hidden="true" />
+                      <span className="visually-hidden">ClinicalTrials.gov checks are late</span>
+                    </>
+                  )}
+                </Link>
+              ))}
+            </nav>
+          </div>
+        </header>
+        <main className="page">{route(path, me)}</main>
+        <Toast />
+      </ToastProvider>
+    </StatusContext.Provider>
   );
 }

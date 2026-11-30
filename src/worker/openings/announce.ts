@@ -4,6 +4,7 @@
  * is the record, and an Opening that was not pushed is still there, marked New.
  */
 import { CLINICS } from "../../shared/clinics";
+import { openingRef } from "../../shared/deal";
 import { clip, deliver, MAX_SEPARATE_PUSHES, type DeviceRow } from "../push";
 import type { PushMessage, Vapid } from "../webpush";
 import { studyAtClinic } from "./marks";
@@ -13,17 +14,19 @@ import type { FreshOpening } from "./read";
  * The words on the lock screen. They name the Clinic and give the entry in the Clinic's own words,
  * which is what makes the Push worth having; the Member chose that per Clinic, and is told so
  * where they choose. Many at once become one Push, so a redesigned list cannot flood a phone.
+ * One Opening links to its own page; the many link to the list by newest, with the farther ones
+ * open, because a Clinic the Member chose can be farther than their distance limit.
  */
 export function openingMessages(fresh: FreshOpening[]): PushMessage[] {
   if (fresh.length > MAX_SEPARATE_PUSHES) {
-    return [{ title: `${fresh.length} new Openings at Clinics you chose`, body: "Open GuineaPing to see them.", url: "/clinics", tag: "openings" }];
+    return [{ title: `${fresh.length} new Openings at Clinics you chose`, body: "Open GuineaPing to see them.", url: "/clinics?sort=newest&far=1", tag: "openings" }];
   }
   return fresh.map((o) => {
     const clinic = CLINICS.find((c) => c.id === o.clinicId);
     return {
       title: clip(`New at ${clinic ? `${clinic.name}, ${clinic.place}` : "a Clinic"}`, 120),
       body: clip([o.title, o.pay, o.when, o.stay].filter(Boolean).join(" · "), 240),
-      url: "/clinics",
+      url: `/openings/${openingRef(o.id)}`,
       tag: o.id,
     };
   });

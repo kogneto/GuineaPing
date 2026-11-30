@@ -1,0 +1,8 @@
+/* Alerts and Watches as two segments, with the Checks line under them. */
+.trials-top { padding-top: var(--s-2); }
+.trials-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-1); margin-bottom: var(--s-3); padding: var(--s-1); border-radius: var(--pill); background: var(--accent-soft); }
+.trials-tabs a { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: var(--pill); color: var(--text); font-size: var(--fs-16); font-weight: 700; text-decoration: none; transition: background-color 0.12s, transform 0.08s; }
+.trials-tabs a[aria-current="page"] { background: var(--accent); color: var(--accent-text); }
+.trials-tabs a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.trials-tabs a:active { transform: scale(0.98); }
+@media (hover: hover) { .trials-tabs a:not([aria-current="page"]):hover { background: color-mix(in srgb, var(--accent) 14%, transparent); } }

@@ -1,5 +1,7 @@
 /** Types shared by the Worker and the browser. Names follow CONTEXT.md. */
 import type { OpeningMark } from "./openings";
+import type { Change } from "./kept";
+export type { Change } from "./kept";
 
 export const PHASES = ["EARLY_PHASE1", "PHASE1", "PHASE2", "PHASE3", "PHASE4", "NA"] as const;
 export type Phase = (typeof PHASES)[number];
@@ -194,6 +196,8 @@ export type Opening = {
   mark: OpeningMark | null;
   /** Whether it can be marked "Not for me": only an entry that carries a study code can. */
   canMarkStudy: boolean;
+  /** Whether the signed-in Member keeps it. Only they see it. */
+  kept: boolean;
 };
 
 export type ClinicItem = {
@@ -215,4 +219,22 @@ export type ClinicItem = {
   /** Whether this Member took the Clinic off their own list. It is still sent, so they can put it back. */
   offList: boolean;
   openings: Opening[];
+};
+
+/** A kept Opening, served from its stored row, so it is here even after it has left the Clinic's list. */
+export type KeptOpening = Opening & {
+  /** The moment a Clinic read found it gone from the list, or null while it is listed. */
+  goneAt: string | null;
+  /** What changed since the Member last looked, or null. */
+  change: Change | null;
+  clinic: { id: string; name: string; place: string; url: string | null; miles: number | null };
+};
+
+export type KeptList = {
+  /** The Member's kept Openings, newest kept first, without those set aside or at a Clinic they took off their list. */
+  openings: KeptOpening[];
+  /** How many of them have a change. */
+  changed: number;
+  /** Kept Openings left out because their Clinic is off the Member's list. */
+  offList: number;
 };

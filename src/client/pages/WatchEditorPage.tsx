@@ -6,7 +6,7 @@ import { PHASE_LABELS, STATUS_LABELS, kindLabel } from "../../shared/plain";
 import { api } from "../api";
 import { Illustration } from "../components/Illustration";
 import { TrialList } from "../components/TrialCard";
-import { Link, navigate } from "../router";
+import { Link, navigate, useScreen } from "../router";
 
 function toggle<T>(list: T[], value: T): T[] {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
@@ -19,6 +19,8 @@ export function WatchEditorPage({ id }: { id?: string }) {
     const asked = id ? undefined : clinicById(new URLSearchParams(location.search).get("clinic") ?? "");
     return asked ? clinicLabel(asked) : "";
   });
+  // The Watch's name as last typed; null until an edited Watch has loaded.
+  useScreen(!id ? "New Watch" : loaded ? `Edit ${name}` : null);
   // The Clinics page links here with ?clinic=<id> to start a Watch for one Clinic.
   const [form, setForm] = useState<CriteriaForm>(() => newForm(id ? null : new URLSearchParams(location.search).get("clinic")));
   const set = (patch: Partial<CriteriaForm>) => setForm((f) => ({ ...f, ...patch }));

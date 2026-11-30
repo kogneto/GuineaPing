@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Openings first, on a tight kit</title>
+    <link rel="stylesheet" href="/mock/kit.css" />
+    <!-- The app's own typeface. Keep this line as it is, and add no <script> to the page. -->
+    <link rel="stylesheet" href="/node_modules/@fontsource-variable/nunito/index.css" />
+    <style>
+      /* Only what this concept needs beyond the kit. */
+      .topbar { justify-content: flex-start; gap: 14px; min-height: 50px; }
+      .topbar .tl { margin-right: auto; }
+      .flush { padding: 0; gap: 0; }
+      .blk { padding: 2px 16px; line-height: 1.3; }
+      .fld { padding: 6px 16px; border-bottom: 1px solid var(--line); line-height: 1.3; }
+      .fld .over { display: block; }
+      .t20 { font-size: 1.25rem; font-weight: 800; line-height: 1.2; }
+      .status { padding: 8px 16px; line-height: 1.35; display: grid; gap: 2px; }
+      .chips { padding: 4px 16px; display: flex; gap: 8px; }
+      .orow { display: flex; background: var(--surface); border-bottom: 1px solid var(--line); }
+      .orow .main { flex: 1; min-width: 0; padding: 14px 12px 14px 16px; line-height: 1.35; display: grid; gap: 2px; }
+      .orow .keep { width: 56px; flex: none; border-left: 1px solid var(--line); display: grid; place-content: center; text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--muted); }
+      .orow .keep b { font-size: 1.4rem; line-height: 1.1; }
+      .orow .keep.on, .orow .keep.on b { color: var(--accent); }
+      .gline { padding: 10px 16px; border-bottom: 1px solid var(--line); line-height: 1.35; display: grid; gap: 2px; }
+      .crow { display: flex; align-items: center; gap: 12px; padding: 6px 16px; border-bottom: 1px solid var(--line); line-height: 1.3; }
+      .crow .txt { flex: 1; min-width: 0; }
+      .tabbar .tab i { font-size: 1.1rem; }
+    </style>
+  </head>
+  <body>
+    <h1 class="board-title">Openings first, on a tight kit</h1>
+    <p class="board-pitch">The app opens on the Openings a Member could drive to, shows each in two to four lines, and gives every Opening its own page with a Keep star, so the app can finally remember the ones worth a call.</p>
+    <div class="board">
+
+      <div class="shot">
+        <div class="label">1. Openings</div>
+        <div class="phone">
+          <div class="topbar"><span class="tl">Openings</span><span class="link">Clinics</span><span class="link">Kept 3</span></div>
+          <div class="content flush">
+            <div class="status">
+              <div class="strong">3 within 100 miles · 2 new today</div>
+              <div class="small link">Your waiting period runs until Dec 18 ›</div>
+            </div>
+            <div class="chips"><span class="chip">Best deal ▾</span><span class="chip">100 mi ▾</span><span class="chip">Filters</span></div>
+            <div class="orow">
+              <div class="main">
+                <div class="wrap"><span class="pay sm">$22,524 to $23,132</span><span class="badge">New</span></div>
+                <div class="strong clip2">Clinical Research Study for Adults on GLP-1 Medication</div>
+                <div class="small muted">Fortrea · Madison, WI · 1 mile</div>
+                <div class="small muted clip1">1 stay of 4 to 8 nights &amp; 12 to 16 outpatient visits</div>
+              </div>
+              <div class="keep"><b>☆</b>Keep</div>
+            </div>
+            <div class="orow">
+              <div class="main">
+                <div class="wrap"><span class="pay sm">$10,784</span></div>
+                <div class="strong clip2">Healthy Men, age 18-55 needed</div>
+                <div class="small muted">Fortrea · Madison, WI · 1 mile</div>
+                <div class="small muted clip1">Dec 03 2026 - Dec 29 2026 · 1 stay of 20 nights &amp; 1 follow-up visit</div>
+              </div>
+              <div class="keep on"><b>★</b>Kept</div>
+            </div>
+            <div class="orow">
+              <div class="main">
+                <div class="wrap"><span class="pay sm">$4,200</span><span class="badge">New</span></div>
+                <div class="strong clip2">Champagne</div>
+                <div class="small muted">AbbVie · Grayslake, IL · 85 miles</div>
+                <div class="small muted clip1">13 or 14 December 2026 · Overnight</div>
+              </div>
+              <div class="keep on"><b>★</b>Kept</div>
+            </div>
+            <div class="gline">
+              <div class="strong">158 farther than 100 miles ›</div>
+              <div class="small muted">Nearest: Medpace, Cincinnati, 372 miles</div>
+            </div>
+            <div class="gline small link">Push is on at Fortrea Madison and AbbVie ›</div>
+            <div class="gline small muted">161 Openings at 27 Clinics · lists read 12 minutes ago</div>
+          </div>
+          <div class="tabbar">
+            <div class="tab on" aria-current="page"><i>＋</i>Openings</div>
+            <div class="tab"><i>◔</i>Trials</div>
+            <div class="tab"><i>≡</i>You</div>
+          </div>
+        </div>
+        <div class="note">The Member sees the three Openings within 100 miles, can Keep one with a tap on its star, and can open the 158 farther.</div>
+      </div>
+
+      <div class="shot">
+        <div class="label">2. Opening page</div>
+        <div class="phone">
+          <div class="topbar"><span class="link tl">‹ Openings</span><span class="small muted">2 of 3</span><span class="link">←</span><span class="link">→</span></div>
+          <div class="content flush">
+            <div class="blk"><div class="pay">$10,784</div></div>
+            <div class="blk"><div class="t20">Healthy Men, age 18-55 needed</div></div>
+            <div class="blk strong small">Fortrea · Madison, WI · 1 mile</div>
+            <div class="blk small muted">First seen between 4 and 37 days ago</div>
+            <div class="fld">
+              <span class="over">Dates</span>
+              <div>Dec 03 2026 - Dec 29 2026</div>
+              <div class="small muted">Your waiting period runs until December 18, 2026</div>
+            </div>
+            <div class="fld"><span class="over">Stay</span><div>1 stay of 20 nights &amp; 1 follow-up visit</div></div>
+            <div class="fld"><span class="over">Who</span><div>Age 18-55</div></div>
+            <div class="fld"><span class="over">Study code</span><div>782640 1</div></div>
+            <div class="fld">
+              <div class="row">
+                <div>
+                  <div class="strong">Push me when Fortrea lists a new Opening</div>
+                  <div class="small muted">On for this phone</div>
+                </div>
+                <div class="switch on" aria-label="Push for Fortrea Madison"></div>
+              </div>
+              <div class="small muted">The Push shows the title, pay, dates and stay on your lock screen.</div>
+            </div>
+            <div class="blk h2" style="padding-top:8px">Set aside</div>
+            <div class="fld">
+              <div class="strong">Not this time</div>
+              <div class="small muted">Shows again if the Clinic lists it with new dates or a new group.</div>
+            </div>
+            <div class="fld">
+              <div class="strong">Not for me</div>
+              <div class="small muted">Hides this study at Fortrea, every group, now and later.</div>
+            </div>
+          </div>
+          <div class="bar"><span class="btn quiet">★ Kept</span><span class="btn grow">Open at Clinic ↗</span></div>
+        </div>
+        <div class="note">The Member judges one Opening in full, can Keep it or open it at the Clinic, and can set it aside or turn on Fortrea's Push.</div>
+      </div>
+
+      <div class="shot">
+        <div class="label">3. Kept</div>
+        <div class="phone">
+          <div class="topbar"><span class="link">‹ Openings</span><span class="tl">Kept</span></div>
+          <div class="content flush">
+            <div class="blk h2" style="padding:6px 16px">Kept · 3</div>
+            <div class="orow">
+              <div class="main">
+                <div class="wrap"><span class="pay sm">$4,200</span><span class="badge">New</span></div>
+                <div class="strong clip2">Champagne</div>
+                <div class="small muted">AbbVie · Grayslake, IL · 85 miles</div>
+                <div class="small muted clip1">13 or 14 December 2026 · Overnight</div>
+              </div>
+              <div class="keep on"><b>★</b>Kept</div>
+            </div>
+            <div class="orow">
+              <div class="main">
+                <div class="wrap"><span class="pay sm">$10,784</span></div>
+                <div class="strong clip2">Healthy Men, age 18-55 needed</div>
+                <div class="small muted">Fortrea · Madison, WI · 1 mile</div>
+                <div class="small muted clip1">Dec 03 2026 - Dec 29 2026 · 1 stay of 20 nights &amp; 1 follow-up visit</div>
+              </div>
+              <div class="keep on"><b>★</b>Kept</div>
+            </div>
+            <div class="orow">
+              <div class="main">
+                <div class="wrap"><span class="pay sm muted">Pay not listed</span></div>
+                <div class="strong clip2">Have You Previously Taken, or Are Currently Taking a GLP-1 Medication?</div>
+                <div class="small muted">Medpace · Cincinnati, OH · 372 miles</div>
+              </div>
+              <div class="keep on"><b>★</b>Kept</div>
+            </div>
+            <div class="gline small muted">Kept Openings show whatever your limits are.</div>
+            <div class="gline strong">Set aside · 0 ›</div>
+          </div>
+          <div class="tabbar">
+            <div class="tab on" aria-current="page"><i>＋</i>Openings</div>
+            <div class="tab"><i>◔</i>Trials</div>
+            <div class="tab"><i>≡</i>You</div>
+          </div>
+        </div>
+        <div class="note">The Member sees the three Openings they kept, newest first, and can open one or un-keep it with its star.</div>
+      </div>
+
+      <div class="shot">
+        <div class="label">4. Clinics</div>
+        <div class="phone">
+          <div class="topbar"><span class="link">‹ Openings</span><span class="tl">Clinics</span></div>
+          <div class="content flush">
+            <div class="blk small" style="padding:6px 16px">27 Clinics · Push on at 2 · to this phone</div>
+            <div class="blk small muted" style="padding:2px 16px 4px">A Push for a new Opening shows the title, pay, dates and stay on your lock screen.</div>
+            <div class="crow">
+              <div class="txt"><div class="strong clip1">Fortrea</div><div class="small">Madison, WI</div><div class="small muted">1 mile · 2 Openings · 1 new</div></div>
+              <div class="switch on" aria-label="Push for Fortrea Madison"></div>
+            </div>
+            <div class="crow">
+              <div class="txt"><div class="strong clip1">AbbVie</div><div class="small">Grayslake, IL</div><div class="small muted">85 miles · 1 Opening · 1 new</div></div>
+              <div class="switch on" aria-label="Push for AbbVie Grayslake"></div>
+            </div>
+            <div class="crow">
+              <div class="txt"><div class="strong clip1">Nucleus Network</div><div class="small">Saint Paul, MN</div><div class="small muted">225 miles · not read</div></div>
+              <span class="small link">Open its list ↗</span>
+            </div>
+            <div class="crow">
+              <div class="txt"><div class="strong clip1">QUEST Research Institute</div><div class="small">Farmington Hills, MI</div><div class="small muted">307 miles · not read</div></div>
+              <span class="small link">Open its list ↗</span>
+            </div>
+            <div class="crow">
+              <div class="txt"><div class="strong clip1">Medpace</div><div class="small">Cincinnati, OH</div><div class="small muted">372 miles · 6 Openings</div></div>
+              <div class="switch" aria-label="Push for Medpace Cincinnati"></div>
+            </div>
+            <div class="crow">
+              <div class="txt"><div class="strong clip1">Altasciences</div><div class="small">Overland Park, KS</div><div class="small muted">395 miles · 1 Opening</div></div>
+              <div class="switch" aria-label="Push for Altasciences Overland Park"></div>
+            </div>
+            <div class="crow">
+              <div class="txt"><div class="strong clip1">Dr. Vince Clinical Research</div><div class="small">Overland Park, KS</div><div class="small muted">395 miles · 5 Openings</div></div>
+              <div class="switch" aria-label="Push for Dr. Vince Clinical Research Overland Park"></div>
+            </div>
+            <div class="crow">
+              <div class="txt"><div class="strong clip1">ICON</div><div class="small">Lenexa, KS</div><div class="small muted">399 miles · not read</div></div>
+              <span class="small link">Open its list ↗</span>
+            </div>
+            <div class="gline small muted">Taken off your list: 0</div>
+          </div>
+          <div class="tabbar">
+            <div class="tab on" aria-current="page"><i>＋</i>Openings</div>
+            <div class="tab"><i>◔</i>Trials</div>
+            <div class="tab"><i>≡</i>You</div>
+          </div>
+        </div>
+        <div class="note">The Member sees every Clinic nearest first, can turn a Clinic's Push on or off, and can open the list of a Clinic GuineaPing does not read.</div>
+      </div>
+
+    </div>
+  </body>
+</html>

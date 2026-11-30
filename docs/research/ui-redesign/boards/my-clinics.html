@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My Clinics</title>
+    <link rel="stylesheet" href="/mock/kit.css" />
+    <!-- The app's own typeface. Keep this line as it is, and add no <script> to the page. -->
+    <link rel="stylesheet" href="/node_modules/@fontsource-variable/nunito/index.css" />
+    <style>
+      /* Only what this concept needs beyond the kit. Keep it short. */
+      .content { padding: 10px 16px; gap: 8px; }
+      .card.tight { padding: 10px 14px; gap: 3px; }
+      .hit { margin: -8px -8px -8px 0; min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; flex: none; }
+      .grow1 { flex: 1; min-width: 0; }
+      .snip { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 3px; display: grid; gap: 1px; }
+      .bar.col { flex-direction: column; align-items: stretch; padding: 10px 16px 16px; }
+      .bar.col .row { gap: 8px; }
+      .spacer { flex: 1; }
+      .band { padding: 0 2px; }
+    </style>
+  </head>
+  <body>
+    <h1 class="board-title">My Clinics</h1>
+    <p class="board-pitch">The app opens on your Clinics, nearest first, and each Clinic says what is new there and has its own Push switch.</p>
+    <div class="board">
+
+      <div class="shot">
+        <div class="label">1. Clinics (Home)</div>
+        <div class="phone">
+          <div class="topbar"><span>Clinics</span><span class="xs muted strong">Read 12 min ago</span></div>
+          <div class="content">
+            <div class="wrap">
+              <span class="chip">Within 100 mi ▾</span>
+              <span class="chip">Waiting until Dec 18</span>
+            </div>
+            <div class="card tight">
+              <div class="row"><span class="over">Best paid anywhere</span><span class="link">›</span></div>
+              <div class="pay sm">$44,900</div>
+              <div class="xs strong clip1">Fortrea · San Antonio, TX · 1,070 miles</div>
+              <div class="small clip1">Overweight Adults, age 18-65 needed</div>
+            </div>
+            <div class="over band">Within 100 miles · 2 Clinics · 3 Openings</div>
+            <div class="card tight">
+              <div class="row">
+                <div class="h2">Fortrea</div>
+                <div class="hit"><div class="switch on" aria-label="Push for Fortrea, on"></div></div>
+              </div>
+              <div class="xs muted">Madison, WI · 1 mile</div>
+              <div class="xs strong">2 Openings · 1 new today</div>
+              <div class="snip">
+                <div class="pay sm">$22,524 to $23,132</div>
+                <div class="small clip2">Clinical Research Study for Adults on GLP-1 Medication</div>
+              </div>
+            </div>
+            <div class="card tight">
+              <div class="row">
+                <div class="h2">AbbVie</div>
+                <div class="hit"><div class="switch on" aria-label="Push for AbbVie, on"></div></div>
+              </div>
+              <div class="xs muted">Grayslake, IL · 85 miles</div>
+              <div class="xs strong">1 Opening · 1 new today</div>
+              <div class="snip">
+                <div class="pay sm">$4,200</div>
+                <div class="small clip1">Champagne · 13 or 14 December 2026</div>
+              </div>
+            </div>
+            <div class="over band">Beyond 100 miles · 25 Clinics · 158 Openings</div>
+            <div class="card flat tight">
+              <div class="row">
+                <div class="grow1">
+                  <div class="small strong">Nucleus Network</div>
+                  <div class="xs muted">Saint Paul, MN · 225 miles</div>
+                </div>
+                <span class="xs link">Not read · open its list ↗</span>
+              </div>
+            </div>
+            <div class="link small band">Show 24 more Clinics beyond 100 miles ›</div>
+          </div>
+          <div class="tabbar">
+            <div class="tab on"><i>⌂</i>Clinics</div>
+            <div class="tab"><i>◔</i>Trials</div>
+            <div class="tab"><i>≡</i>You</div>
+          </div>
+        </div>
+        <div class="note">The Member sees Fortrea and AbbVie with what is new and a Push switch each, and can open a Clinic, an Opening, or the best paid one.</div>
+      </div>
+
+      <div class="shot">
+        <div class="label">2. Clinic page</div>
+        <div class="phone">
+          <div class="topbar"><span class="link">← Clinics</span></div>
+          <div class="content">
+            <div>
+              <div class="h1">Fortrea</div>
+              <div class="small muted">Madison, WI · 1 mile</div>
+            </div>
+            <div class="card tight">
+              <div class="row">
+                <div class="grow1 small strong">Push me when Fortrea lists a new Opening</div>
+                <span class="small strong accent">On</span>
+                <div class="hit"><div class="switch on" aria-label="Push for Fortrea, on"></div></div>
+              </div>
+            </div>
+            <div class="small">Read 12 minutes ago · <span class="link">Open Fortrea's list ↗</span></div>
+            <div class="wrap">
+              <span class="chip on">Newest first</span>
+              <span class="chip">Best deal</span>
+            </div>
+            <div class="over band">New today · 1</div>
+            <div class="card tight">
+              <div class="pay">$22,524 to $23,132</div>
+              <div class="h2 clip2">Clinical Research Study for Adults on GLP-1 Medication</div>
+              <div class="small muted clip2">1 stay of 4 to 8 nights &amp; 12 to 16 outpatient visits</div>
+              <div class="small muted">Age 18-70</div>
+            </div>
+            <div class="over band">Earlier · 1</div>
+            <div class="card tight">
+              <div class="pay">$10,784</div>
+              <div class="h2 clip1">Healthy Men, age 18-55 needed</div>
+              <div class="small muted">Dec 03 2026 - Dec 29 2026</div>
+              <div class="small muted">1 stay of 20 nights &amp; 1 follow-up visit</div>
+              <div class="small muted">Age 18-55</div>
+            </div>
+            <div class="small band muted">Set aside here: 0 · <span class="link">Take Fortrea off my list</span></div>
+          </div>
+          <div class="tabbar">
+            <div class="tab on"><i>⌂</i>Clinics</div>
+            <div class="tab"><i>◔</i>Trials</div>
+            <div class="tab"><i>≡</i>You</div>
+          </div>
+        </div>
+        <div class="note">The Member sees one Clinic whole: its Push switch, what is new today, and what came earlier.</div>
+      </div>
+
+      <div class="shot">
+        <div class="label">3. Opening page</div>
+        <div class="phone">
+          <div class="topbar"><span class="link">← Fortrea</span></div>
+          <div class="content">
+            <div class="row">
+              <div class="small strong">Fortrea · Madison, WI · 1 mile</div>
+              <div class="hit"><div class="switch on" aria-label="Push for Fortrea, on"></div></div>
+            </div>
+            <div class="divider"></div>
+            <div>
+              <div class="over">Pays</div>
+              <div class="pay">$22,524 to $23,132</div>
+            </div>
+            <div class="h1">Clinical Research Study for Adults on GLP-1 Medication</div>
+            <div>
+              <div class="over">When</div>
+              <div class="small">Not listed on the Clinic's list.</div>
+            </div>
+            <div>
+              <div class="over">Stay</div>
+              <div class="small">1 stay of 4 to 8 nights &amp; 12 to 16 outpatient visits</div>
+            </div>
+            <div>
+              <div class="over">Who it's for</div>
+              <div class="small">Age 18-70</div>
+            </div>
+            <div class="xs muted">First seen today · Clinic code 781236 3</div>
+            <div class="notice">Your waiting period ends December 18, 2026.</div>
+            <div class="spacer"></div>
+          </div>
+          <div class="bar col">
+            <div class="btn">Open at Clinic ↗</div>
+            <div class="row">
+              <div class="btn ghost grow">Keep</div>
+              <div class="btn quiet grow">Set aside</div>
+            </div>
+          </div>
+        </div>
+        <div class="note">The Member judges one Opening inside its Clinic, sees their own waiting period, and can open it at the Clinic, Keep it or set it aside.</div>
+      </div>
+
+    </div>
+  </body>
+</html>

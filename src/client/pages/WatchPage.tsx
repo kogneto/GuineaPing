@@ -4,7 +4,7 @@ import { criteriaRows } from "../../shared/criteria";
 import { api } from "../api";
 import { Illustration } from "../components/Illustration";
 import { TrialList } from "../components/TrialCard";
-import { Link, navigate } from "../router";
+import { Link, navigate, useScreen } from "../router";
 import { FollowButton } from "./WatchesPage";
 
 /** What a Watch sends Alerts for, which depends on whether it could record every Trial it matches. */
@@ -19,6 +19,7 @@ export function WatchPage({ id }: { id: string }) {
   const [recent, setRecent] = useState<Trial[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [recentError, setRecentError] = useState<string | null>(null);
+  useScreen(watch ? watch.name : null);
 
   useEffect(() => {
     api<Watch>(`/api/watches/${id}`).then(setWatch, (e: Error) => setError(e.message));

@@ -1,4 +1,4 @@
-import { Link } from "../router";
+import { Link, useScreen } from "../router";
 import { useEffect, useState, type FormEvent } from "react";
 import { DISTANCES, type Profile, type Sex } from "../../shared/api";
 import { api } from "../api";
@@ -12,6 +12,7 @@ const split = (s: string) =>
 
 /** The Member's Profile: a few facts about them, which only they see. */
 export function ProfilePage() {
+  useScreen("Profile");
   const [loaded, setLoaded] = useState(false);
   const [birthYear, setBirthYear] = useState("");
   const [sex, setSex] = useState<Sex | "">("");
@@ -78,7 +79,7 @@ export function ProfilePage() {
   return (
     <div className="narrow">
       <p className="crumb">
-        <Link to="/settings">← Settings</Link>
+        <Link to="/settings">← You</Link>
       </p>
       <h1>Your profile</h1>
       <p className="muted">

@@ -10,6 +10,7 @@ import { checkAndPush, checkStatus, daysBefore, knownMatches, RECENT_DAYS, type 
 import { tipsFrom, type TipSettings } from "../shared/tips";
 import { listClinics, setClinicOffList, setClinicPush } from "./clinics";
 import { addMember, listMembers, looksLikeEmail, removeMember } from "./members";
+import { keepOpening, listKept, seenOpening } from "./openings/keeps";
 import { markOpening } from "./openings/marks";
 import { plainFetch, readDueSource } from "./openings/read";
 import { SOURCES } from "./openings/sources";
@@ -369,6 +370,23 @@ app.post("/api/openings/mark", async (c) => {
   const done = await markOpening(c.env.DB, c.get("me").memberId, body?.id, body?.mark ?? null, now());
   return "error" in done ? c.json({ error: done.error }, done.status) : c.json(done);
 });
+
+/** Keeps an Opening for the signed-in Member, or stops keeping it. */
+app.post("/api/openings/keep", async (c) => {
+  const body = (await c.req.json().catch(() => null)) as { id?: unknown; kept?: unknown } | null;
+  const done = await keepOpening(c.env.DB, c.get("me").memberId, body?.id, body?.kept, now());
+  return "error" in done ? c.json({ error: done.error }, done.status) : c.json(done);
+});
+
+/** Saves how an Opening stands now as what the signed-in Member has seen of it, so a change since is cleared. */
+app.post("/api/openings/seen", async (c) => {
+  const body = (await c.req.json().catch(() => null)) as { id?: unknown } | null;
+  const done = await seenOpening(c.env.DB, c.get("me").memberId, body?.id);
+  return "error" in done ? c.json({ error: done.error }, done.status) : c.json(done);
+});
+
+/** The signed-in Member's kept Openings, gone ones included, each with what changed since they last looked. */
+app.get("/api/kept", async (c) => c.json(await listKept(c.env.DB, await myNear(c), c.get("me").memberId)));
 
 /** Turns the signed-in Member's Push for new Openings at one Clinic on or off. */
 app.post("/api/clinics/push", async (c) => {

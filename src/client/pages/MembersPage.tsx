@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { MemberItem, MemberList } from "../../shared/api";
 import { api } from "../api";
 
-/** Who is in the group: a section of Settings that only the Organiser is shown. They can invite someone or remove a Member. */
+/** Who is in the group: a section of You that only the Organiser is shown. They can invite someone or remove a Member. */
 export function Members() {
   const [list, setList] = useState<MemberList | null>(null);
   const [email, setEmail] = useState("");
