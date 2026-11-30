@@ -12,20 +12,22 @@ import { marksQuery, readMarks, studyAtClinic, type Markable } from "./openings/
 type Row = Markable & { title: string; pay: string | null; stay: string | null; who: string | null; url: string };
 
 export async function listClinics(db: D1Database, near: Near | null, memberId: string): Promise<ClinicItem[]> {
-  const [openings, sources, marks, pushes, off] = await db.batch([
+  const [openings, sources, marks, pushes, off, keeps] = await db.batch([
     db.prepare("SELECT id, source, clinic_id, title, pay, when_text, stay, who, code, url, first_seen_at FROM clinic_openings WHERE gone_at IS NULL ORDER BY first_seen_at DESC, title"),
     db.prepare("SELECT source, read_at, refused_at FROM clinic_sources"),
     marksQuery(db, memberId),
     db.prepare("SELECT clinic_id FROM clinic_pushes WHERE member_id = ?").bind(memberId),
     db.prepare("SELECT clinic_id FROM clinics_off_list WHERE member_id = ?").bind(memberId),
+    db.prepare("SELECT opening_id FROM keeps WHERE member_id = ? AND unkept_at IS NULL").bind(memberId),
   ]);
+  const kept = new Set(((keeps?.results ?? []) as { opening_id: string }[]).map((k) => k.opening_id));
   const offList = new Set(((off?.results ?? []) as { clinic_id: string }[]).map((p) => p.clinic_id));
   const pushed = new Set(((pushes?.results ?? []) as { clinic_id: string }[]).map((p) => p.clinic_id));
   const markOf = readMarks(marks?.results ?? []);
   const byClinic = new Map<string, Opening[]>();
   for (const r of (openings?.results ?? []) as Row[]) {
     const list = byClinic.get(r.clinic_id) ?? [];
-    list.push({ id: r.id, title: r.title, pay: r.pay, when: r.when_text, stay: r.stay, who: r.who, code: r.code, url: r.url, firstSeen: r.first_seen_at.slice(0, 10), firstSeenAt: r.first_seen_at, mark: markOf(r), canMarkStudy: studyAtClinic(r) !== null });
+    list.push({ id: r.id, title: r.title, pay: r.pay, when: r.when_text, stay: r.stay, who: r.who, code: r.code, url: r.url, firstSeen: r.first_seen_at.slice(0, 10), firstSeenAt: r.first_seen_at, mark: markOf(r), canMarkStudy: studyAtClinic(r) !== null, kept: kept.has(r.id) });
     byClinic.set(r.clinic_id, list);
   }
   const state = new Map(((sources?.results ?? []) as { source: string; read_at: string | null; refused_at: string | null }[]).map((s) => [s.source, s]));

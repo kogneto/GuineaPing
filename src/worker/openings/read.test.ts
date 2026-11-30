@@ -3,6 +3,7 @@ import type { ClinicItem } from "../../shared/api";
 import { as, createWorkerEnv } from "../../test/worker-env";
 import { app } from "../app";
 import { b64url } from "../webpush";
+import { openingRef } from "../../shared/deal";
 import { openingMessages, pushNewOpenings } from "./announce";
 import { plainFetch, readDueSource, type Fetcher, type FreshOpening } from "./read";
 import type { Found, Source } from "./types";
@@ -193,12 +194,18 @@ describe("Pushes for new Openings", () => {
 
   it("name the Clinic and give the entry in its own words", () => {
     expect(openingMessages([fresh("a", { clinicId: "fortrea-daytona", title: "Healthy Men & Women Needed!", pay: "$5,100", when: "12/30/2026", stay: "2 stays of 4 nights" })])).toEqual([
-      { title: "New at Fortrea, Daytona Beach, FL", body: "Healthy Men & Women Needed! · $5,100 · 12/30/2026 · 2 stays of 4 nights", url: "/clinics", tag: "fortrea:a" },
+      { title: "New at Fortrea, Daytona Beach, FL", body: "Healthy Men & Women Needed! · $5,100 · 12/30/2026 · 2 stays of 4 nights", url: `/openings/${openingRef("fortrea:a")}`, tag: "fortrea:a" },
     ]);
   });
 
   it("become one Push when there are more than three at once", () => {
-    expect(openingMessages(["a", "b", "c", "d"].map((k) => fresh(k)))).toEqual([{ title: "4 new Openings at Clinics you chose", body: "Open GuineaPing to see them.", url: "/clinics", tag: "openings" }]);
+    expect(openingMessages(["a", "b", "c", "d"].map((k) => fresh(k)))).toEqual([{ title: "4 new Openings at Clinics you chose", body: "Open GuineaPing to see them.", url: "/clinics?sort=newest&far=1", tag: "openings" }]);
+  });
+
+  it("link a single Opening to its own page, by the short name worked out from its id", () => {
+    const [push] = openingMessages([fresh("/clinical-trials/782640-1")]);
+    expect(push!.url).toBe(`/openings/${openingRef("fortrea:/clinical-trials/782640-1")}`);
+    expect(push!.url).toMatch(/^\/openings\/[0-9a-z]{11}$/);
   });
 });
 
@@ -509,7 +516,7 @@ describe("the Clinics page", () => {
     const madison = json.find((c) => c.id === "fortrea-madison");
     expect(madison).toMatchObject({ read: true, lastReadAt: DAY1, refused: false, miles: null });
     expect(madison?.openings).toEqual([
-      { id: "fortrea:a", title: "Study a", pay: "$1,000", when: null, stay: "1 stay of 2 nights", who: "Age 18-55", code: "a", url: "https://www.fortreaclinicaltrials.com/en-us/a", firstSeen: "2026-11-22", firstSeenAt: DAY1, mark: null, canMarkStudy: true },
+      { id: "fortrea:a", title: "Study a", pay: "$1,000", when: null, stay: "1 stay of 2 nights", who: "Age 18-55", code: "a", url: "https://www.fortreaclinicaltrials.com/en-us/a", firstSeen: "2026-11-22", firstSeenAt: DAY1, mark: null, canMarkStudy: true, kept: false },
     ]);
     const icon = json.find((c) => c.id === "icon-lenexa");
     expect(icon).toMatchObject({ read: false, lastReadAt: null, openings: [], url: "https://iconstudies.com/All-Clinical-Research-Studies/" });
