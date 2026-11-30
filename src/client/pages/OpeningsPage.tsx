@@ -49,6 +49,8 @@ export function OpeningsPage() {
   const studies = useData<PastStudy[]>("/api/past-studies");
   const kept = useData<KeptList>("/api/kept");
 
+  // Until the Profile says how far, and the Member has not chosen, the rows wait rather than show a list limited by a guess.
+  const waitingForProfile = profile.loading && distanceChosen(remembered(DISTANCE_KEY)) === undefined;
   const keptCount = kept.data?.openings.length ?? 0;
   const changed = (kept.data?.changed ?? 0) > 0;
   return (
@@ -73,7 +75,7 @@ export function OpeningsPage() {
           </>
         }
       />
-      <Async state={clinics} what="the Openings" rows={5}>
+      <Async state={waitingForProfile ? { ...clinics, data: null, loading: clinics.error === null } : clinics} what="the Openings" rows={5}>
         {(list) => <Home clinics={list} profile={profile.data} studies={studies.data} />}
       </Async>
     </div>
@@ -96,7 +98,8 @@ function Home({ clinics, profile, studies }: { clinics: ClinicItem[]; profile: P
   const asked = ORDERS.find((o) => o === query.get("sort"));
   const wanted = asked ?? savedOrder;
   const order: Order = wanted === "nearest" && !hasZip ? "deal" : wanted;
-  const limit: DistanceLimit = hasZip ? distanceLimit(chosenDistance, true, profile?.miles ?? null) : null;
+  // A Profile that did not arrive, with nothing chosen, gives no distance to start from: nothing is held back on a guess.
+  const limit: DistanceLimit = hasZip && (chosenDistance !== undefined || profile) ? distanceLimit(chosenDistance, true, profile?.miles ?? null) : null;
 
   const { frame: starts, unapplied } = useMemo(() => timeframeOf(dates.from, dates.to, today), [dates, today]);
   const mine = useMemo(() => clinics.filter((c) => !c.offList), [clinics]);
@@ -130,7 +133,9 @@ function Home({ clinics, profile, studies }: { clinics: ClinicItem[]; profile: P
 
   const openRow = (item: Item) => {
     awayFromRow = true;
-    saveWalk({ from: withQuery({ sheet: null }), label: "Openings", refs: walkRefs }, openingRef(item.opening.id));
+    // A "Show 25 more" under the list the row was in: the Opening page says the walk goes on past the last ref.
+    const more = nearShown.includes(item) ? near.length > nearCount : farOpen && far.length > farCount;
+    saveWalk({ from: withQuery({ sheet: null }), label: "Openings", refs: walkRefs, ...(more && { more }) }, openingRef(item.opening.id));
   };
   const row = (item: Item) => <OpeningRow key={item.opening.id} opening={item.opening} clinic={item.clinic} onOpen={() => openRow(item)} onKeep={(kept) => void actions.keep(item.opening, kept)} />;
 
@@ -238,11 +243,11 @@ function Home({ clinics, profile, studies }: { clinics: ClinicItem[]; profile: P
       )}
 
       <div className="chips">
-        <Chip expanded={sheet === "order"} aria-label={`Order: ${ORDER_LABELS[order]}`} onClick={() => openSheet("order")}>
+        <Chip expanded={sheet === "order"} aria-label={`${ORDER_LABELS[order]}, order`} onClick={() => openSheet("order")}>
           {ORDER_LABELS[order]} <span aria-hidden="true">▾</span>
         </Chip>
         {hasZip ? (
-          <Chip expanded={sheet === "filters"} aria-label={`Distance: ${limit === null ? "any" : milesSays(limit)}`} onClick={() => openSheet("filters")}>
+          <Chip expanded={sheet === "filters"} aria-label={`${limit === null ? "Any distance" : `${limit} mi`}, distance limit`} onClick={() => openSheet("filters")}>
             {limit === null ? "Any distance" : `${limit} mi`} <span aria-hidden="true">▾</span>
           </Chip>
         ) : (
@@ -328,7 +333,7 @@ function Home({ clinics, profile, studies }: { clinics: ClinicItem[]; profile: P
 
       <p className="foot">
         {plural(total, "Opening", "Openings")} at {plural(clinicsWithOpenings, "Clinic", "Clinics")}
-        {lastRead && ` · lists read ${ago(lastRead)}`}. Check the Clinic's page before you plan around one.
+        {lastRead && ` · lists read ${ago(lastRead)}`}. Lists are read about once an hour. Check the Clinic's page before you plan around one.
       </p>
       <TipJar lead="Did an Opening here work out?" />
 
@@ -403,6 +408,7 @@ function Home({ clinics, profile, studies }: { clinics: ClinicItem[]; profile: P
               </button>
             </p>
           )}
+          <p className="sheet-says">An Opening passes by the day it starts, however long it then runs.</p>
           <p className="sheet-says">
             {noStartDay.toLocaleString("en-US")} of {notAside.length.toLocaleString("en-US")} {noStartDay === 1 ? "doesn't" : "don't"} give a start day GuineaPing can read. {noStartDay === 1 ? "It always shows." : "They always show."}
           </p>
@@ -415,9 +421,9 @@ function Home({ clinics, profile, studies }: { clinics: ClinicItem[]; profile: P
               </Chip>
             ))}
           </div>
-          <p className="sheet-says">Openings that don't say always show.</p>
+          <p className="sheet-says">Counts outpatient, return and follow-up visits, not the screening visit or phone calls. Where a Clinic gives a range, the lowest number counts. Openings that don't say always show.</p>
 
-          <p className="sheet-says last">GuineaPing reads these from the Clinic's own words, so check the Clinic's page. A Push about a new Opening is sent whatever your limits are.</p>
+          <p className="sheet-says last">GuineaPing reads these from the Clinic's own words, so check the Clinic's page. Your limits are kept on this phone or computer. A Push about a new Opening is sent whatever your limits are.</p>
         </Sheet>
       )}
     </>

@@ -13,6 +13,16 @@ where it goes further or cuts. Where the two disagree, this file wins.
   page title, no wordmark, no greeting, no cards on lists.
 - Nothing that lost on the evidence comes back: the Alert list stays, and home always shows rows.
 
+## What happened
+
+The build was planned as two deploys and went out as one. The server side of Keep was finished in
+the first round, so the star, Kept and Set aside were built with the other screens and everything
+shipped together, with one new table (`keeps`, migration 0017, applied before the deploy). The
+build stopped for six and a half hours in the night when the session reached its usage limit, so
+it shipped late in the morning and not by 10:00. After the screens were built, eight readers
+reviewed them, each finding was checked by a second reader, and the confirmed faults were fixed
+before the deploy. The plan as first written follows.
+
 ## Two deploys
 
 1. **Deploy 1, no database change.** Order logic (Best deal, nights of stay), router, cache, kit,
@@ -267,7 +277,7 @@ by B3 and deploy 2): one `RowLink` to `/openings/<openingRef(id)>`.
 
 **Order sheet** (`?sheet=order`): title "Order". Four choices as radio-like buttons, each with its
 name and `orderSays(order, hasZip)` under it. Choosing one sets `sort`, remembers it on the phone
-(key `guineaping.clinics.view`, read with `orderFrom`) and closes the sheet. "Nearest" is disabled
+(key `guineaping.openings.order`, a new key so that every phone starts on Best deal once; read with `orderFrom`) and closes the sheet. "Nearest" is disabled
 with no ZIP ("Needs your ZIP code").
 
 **Filters sheet** (`?sheet=filters`): title "Filters".

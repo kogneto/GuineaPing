@@ -5,14 +5,15 @@ import type { Change } from "../../shared/kept";
 import { OPENING_MARK_LABELS, type OpeningMark } from "../../shared/openings";
 import type { PastStudy } from "../../shared/waiting";
 import { CLINICS_URL, KEPT_URL, useOpeningActions } from "../actions";
-import { useData } from "../cache";
+import { getCached, useData } from "../cache";
+import { changeSays } from "../changes";
 import { isNew, whereSays } from "../components/OpeningRow";
 import { Out } from "../components/Out";
 import { ActionBar, Async, Empty, SwitchRow, TopBar } from "../kit";
 import { goBack, Link, navigate, useScreen } from "../router";
-import { dropFromWalk, readWalk } from "../walk";
+import { dropFromWalk, nextAfter, restoreInWalk, readWalk, walkOf } from "../walk";
 import "./opening.css";
-import { changeSays, findOpening, firstSeenSays, MARK_MEANS, waitingLine, type View } from "./openingSays";
+import { findOpening, firstSeenSays, goneSays, MARK_MEANS, setAsideRefs, waitingLine, type View } from "./openingSays";
 
 // ---- The screen ----
 
@@ -46,7 +47,7 @@ function OpeningScreen({ openingRef: ref }: { openingRef: string }) {
     if (!view || !keptHere || !settled || seen.current) return;
     seen.current = true;
     setTold(view.change);
-    actions.seen(view.opening);
+    void actions.seen(view.opening);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, keptHere, settled]);
 
@@ -63,7 +64,7 @@ function OpeningScreen({ openingRef: ref }: { openingRef: string }) {
 
   return (
     <div className="screen">
-      {!state.data?.view && <TopBar title="Opening" back={{ to: "/", label: readWalk()?.label ?? "Openings" }} />}
+      {!state.data?.view && <TopBar title="Opening" back={{ to: "/", label: walkOf(ref)?.label ?? "Openings" }} />}
       <Async state={state} what="the Opening" rows={4}>
         {(data) =>
           data.view ? (
@@ -91,27 +92,65 @@ const Arrow = ({ up }: { up: boolean }) => (
   </svg>
 );
 
+const PREVIOUS = "opening-previous";
+const NEXT = "opening-next";
+/** The arrow just pressed, until the next Opening has rendered and it can be given focus again. */
+let refocus: typeof PREVIOUS | typeof NEXT | null = null;
+
 function OpeningBody({ view, which, told, studies }: { view: View; which: string; told: Change | null; studies: PastStudy[] | null }) {
   const { opening, clinic, clinicItem, goneAt } = view;
   const actions = useOpeningActions();
   const [pushBusy, setPushBusy] = useState(false);
   const today = todayHere();
-  const walk = readWalk();
+  const walk = walkOf(which);
   const at = walk ? walk.refs.indexOf(which) : -1;
   const place = `${clinic.name}, ${clinic.place}`;
   const gone = goneAt !== null;
   const noDates = clinic.id.startsWith("pfizer");
 
-  const step = (to: number) => navigate(`/openings/${walk!.refs[to]}`, { replace: true });
+  // A step leaves focus where it is, and the arrow that was pressed takes it again once the next Opening has rendered, so a keyboard user can go on pressing it.
+  useEffect(() => {
+    const pressed = refocus;
+    refocus = null;
+    if (!pressed) return;
+    const arrows = [pressed, pressed === PREVIOUS ? NEXT : PREVIOUS].map((id) => document.getElementById(id));
+    const arrow = arrows.find((el): el is HTMLButtonElement => el instanceof HTMLButtonElement && !el.disabled);
+    arrow?.focus();
+  }, []);
+
+  const step = (to: number, arrow: typeof PREVIOUS | typeof NEXT) => {
+    refocus = arrow;
+    navigate(`/openings/${walk!.refs[to]}`, { replace: true, keepFocus: true });
+  };
 
   const setAside = async (mark: OpeningMark) => {
-    const done = await actions.mark(opening, mark, { onUndone: () => navigate(`/openings/${which}`, { replace: true }) });
+    // Where the page goes once this is set aside: Undo brings the Member back here only if they are still there.
+    let movedTo: string | null = null;
+    // Whether the next Opening took this one's place in history. If the page went back to the list instead, Undo is a step forward from it.
+    let tookPlace = false;
+    // What left the walk, each with the place it had, so Undo puts all of it back.
+    let droppedAt: [ref: string, index: number][] = [];
+    const done = await actions.mark(opening, mark, {
+      onUndone: () => {
+        if (walk && readWalk()?.from === walk.from) for (const [ref, index] of droppedAt) restoreInWalk(ref, index);
+        if (location.pathname === movedTo) navigate(`/openings/${which}`, { replace: tookPlace });
+      },
+    });
     if (!done) return;
-    // The next one is read before the ref leaves the walk, which is what moves the walk's own place along.
-    const next = walk && at >= 0 ? walk.refs[at + 1] : undefined;
-    dropFromWalk(which);
-    if (next) navigate(`/openings/${next}`, { replace: true });
-    else goBack(walk?.from ?? "/");
+    // "Not for me" has set aside every entry of the study: the lists are fresh by now, and the walk steps past all of them.
+    const fresh = getCached<ClinicItem[]>(CLINICS_URL);
+    const dropped = [which, ...(walk && fresh ? setAsideRefs(walk.refs, fresh) : [])];
+    const next = walk ? nextAfter(walk.refs, at, dropped) : undefined;
+    droppedAt = walk ? dropped.map((ref): [string, number] => [ref, walk.refs.indexOf(ref)]).filter(([, index]) => index >= 0).sort((a, b) => a[1] - b[1]) : [];
+    dropFromWalk(...dropped);
+    if (next) {
+      movedTo = `/openings/${next}`;
+      tookPlace = true;
+      navigate(movedTo, { replace: true });
+    } else {
+      movedTo = new URL(walk?.from ?? "/", location.href).pathname;
+      goBack(walk?.from ?? "/");
+    }
   };
 
   const push = async (on: boolean) => {
@@ -132,15 +171,16 @@ function OpeningBody({ view, which, told, studies }: { view: View; which: string
           <button type="button" className="topbar-back" aria-label={`Back to ${walk?.label ?? "Openings"}`} onClick={() => goBack(walk?.from ?? "/")}>
             <span aria-hidden="true">‹</span> {walk?.label ?? "Openings"}
           </button>
-          {at >= 0 && walk && (
+          {walk && (
             <div className="topbar-actions">
               <span className="opening-count">
                 {at + 1} of {walk.refs.length}
+                {walk.more ? " shown" : ""}
               </span>
-              <button type="button" className="opening-step" aria-label="Previous Opening" disabled={at === 0} onClick={() => step(at - 1)}>
+              <button type="button" id={PREVIOUS} className="opening-step" aria-label="Previous Opening" disabled={at === 0} onClick={() => step(at - 1, PREVIOUS)}>
                 <Arrow up />
               </button>
-              <button type="button" className="opening-step" aria-label="Next Opening" disabled={at === walk.refs.length - 1} onClick={() => step(at + 1)}>
+              <button type="button" id={NEXT} className="opening-step" aria-label="Next Opening" disabled={at === walk.refs.length - 1} onClick={() => step(at + 1, NEXT)}>
                 <Arrow up={false} />
               </button>
             </div>
@@ -149,6 +189,7 @@ function OpeningBody({ view, which, told, studies }: { view: View; which: string
       </header>
 
       {told && <p className="status-line warn opening-told" role="status">{changeSays(told, today)}</p>}
+      {gone && told?.kind !== "gone" && <p className="status-line opening-told">{goneSays(goneAt, today)}</p>}
       {opening.mark && (
         <p className="status-line opening-told">
           Set aside: {OPENING_MARK_LABELS[opening.mark]}. {MARK_MEANS[opening.mark](place)}
@@ -157,7 +198,7 @@ function OpeningBody({ view, which, told, studies }: { view: View; which: string
 
       <div className="opening-pay">
         {opening.pay ? <p className="opening-pay-figure">{opening.pay}</p> : <p className="opening-pay-none">The Clinic's list doesn't give the pay.</p>}
-        {isNew(opening) && !opening.mark && !gone && <span className="tag">New</span>}
+        {isNew(opening) && !opening.mark && !gone && <span className="tag new">New</span>}
       </div>
       <h1 tabIndex={-1} className="opening-title">
         {opening.title}
@@ -239,12 +280,13 @@ function OpeningBody({ view, which, told, studies }: { view: View; which: string
       <ActionBar>
         {opening.mark ? (
           <button type="button" className="btn quiet opening-keep" onClick={() => void actions.mark(opening, null)}>
-            Put back
+            Put back<span className="visually-hidden"> {opening.title}</span>
           </button>
         ) : (
           <button type="button" className="btn quiet opening-keep" aria-pressed={opening.kept} onClick={() => void actions.keep(opening, !opening.kept)}>
             <Star filled={opening.kept} />
             {opening.kept ? "Kept" : "Keep"}
+            <span className="visually-hidden"> {opening.title}</span>
           </button>
         )}
         <Out href={opening.url} className="btn">

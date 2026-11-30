@@ -71,6 +71,11 @@ function refresh(url: string): Promise<void> {
   return promise;
 }
 
+/** The data cached for an address now, or null. */
+export function getCached<T>(url: string): T | null {
+  return (entries.get(url)?.data ?? null) as T | null;
+}
+
 /** Writes through: replaces the cached data of an address and re-renders its users. An answer still on its way back is stale after this and is ignored. */
 export function setCached<T>(url: string, update: (old: T | null) => T | null): void {
   const old = entries.get(url);

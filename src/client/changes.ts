@@ -4,8 +4,10 @@
  * tested: undoing "Take off my list" has to put the Clinic back before it asks for the Push again.
  */
 import type { ClinicItem, KeptList, Opening } from "../shared/api";
+import { dayOf } from "../shared/days";
 import type { Change as Changed } from "../shared/kept";
 import { OPENING_MARK_LABELS, type OpeningMark } from "../shared/openings";
+import { toApiError } from "./cache";
 
 /** One request that changes something of the Member's: the address it is sent to, and what it says. */
 export type Step = [path: string, body: object];
@@ -19,6 +21,19 @@ export type Change = { steps: Step[]; heard: string; undo?: Undo; lands?: string
 
 /** Undoing: the requests that put things back, and where the Member lands once they have. */
 export const undoing = (undo: Undo): Change => ({ steps: undo.steps, heard: "Undone.", lands: undo.restores });
+
+/** Why a change failed, as a sentence for the Toast. */
+export function failureReason(e: unknown): string {
+  const { status, message } = toApiError(e);
+  if (status === 401) return "Your session may have ended. Reload to sign in again.";
+  // Only a fetch that got no answer is the connection; anything else with no status says its own words.
+  if (status === 0 && e instanceof TypeError) return "You seem to be offline.";
+  return /[.!?]$/.test(message) ? message : `${message}.`;
+}
+
+/** What the Toast says once an Opening is set aside, which way, and what that covers. */
+export const setAsideSays = (title: string, mark: OpeningMark): string =>
+  mark === "not_for_me" ? `Set aside, not for me: ${title}. Every group of this study at this Clinic is set aside.` : `Set aside, not this time: ${title}.`;
 
 /** The id an Opening's card carries on the page, and a Clinic's row, so focus can be sent back to them. */
 export const openingCardId = (id: string) => `opening-${id}`;
@@ -49,26 +64,24 @@ export function offListChange(clinic: Pick<ClinicItem, "id" | "name" | "place" |
   return { steps: [step(true)], heard: `${name}: taken off your list. Undo is available.`, undo: { says: `${name} taken off your list.`, steps: back, restores: clinicRowId(clinic.id) } };
 }
 
-/** A plain day as "November 28", with the year only when it isn't this one. */
+/** A day as "November 28", with the year only when it isn't this one. */
 function dayWords(day: string, today: string): string {
   const year = day.slice(0, 4) === today.slice(0, 4);
   return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { day: "numeric", month: "long", ...(year ? {} : { year: "numeric" }), timeZone: "UTC" });
 }
 
 /**
- * What changed in a kept Opening, in a sentence: the same words wherever it is told. What the
- * Clinic's list now says is quoted as it gives it. "Back on the Clinic's list." is added when
- * the Opening had gone and returned with the change.
+ * What changed in a kept Opening, in a sentence: the same words wherever it is told. The day it
+ * went is the Member's own. What the Clinic's list now says is quoted as it gives it and always
+ * comes last, so nothing is added inside it: "Back on the Clinic's list." goes first.
  */
 export function changeSays(change: Changed, today: string): string {
-  if (change.kind === "gone") return `Gone from the Clinic's list on ${dayWords(change.goneOn, today)}.`;
+  if (change.kind === "gone") return `Gone from the Clinic's list on ${dayWords(dayOf(change.goneAt), today)}.`;
   if (change.kind === "back") return "Back on the Clinic's list.";
   const dates = change.kind === "dates";
-  const head = dates ? "Dates changed." : "Study code changed.";
-  const now = change.now === null ? (dates ? "The Clinic's list no longer gives dates." : "No study code given now.") : `Now: ${change.now}`;
-  // The Clinic's words may end without a full stop, which the next sentence needs.
-  const stopped = /[.!?]$/.test(now) ? now : `${now}.`;
-  return change.back ? `${head} ${stopped} Back on the Clinic's list.` : `${head} ${now}`;
+  const head = `${change.back ? "Back on the Clinic's list. " : ""}${dates ? "Dates changed." : "Study code changed."}`;
+  if (change.now === null) return `${head} ${dates ? "The Clinic's list no longer gives dates." : "No study code given now."}`;
+  return `${head} Now: ${change.now}`;
 }
 
 /*

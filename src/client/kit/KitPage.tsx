@@ -76,7 +76,7 @@ export function KitPage() {
       <div className="rows">
         <RowLink to="/kit">
           <div className="fs-16 strong" style={{ color: "var(--accent)", fontWeight: 800 }}>
-            $4,300 for a 4-night stay <span className="tag">New</span>
+            $4,300 for a 4-night stay <span className="tag new">New</span>
           </div>
           <div className="fs-16 strong clip2">A study of a new medicine in healthy adult volunteers, with a very long title that runs to a second line</div>
           <div className="fs-14 muted">Fortrea · Madison, WI · 1 mile</div>

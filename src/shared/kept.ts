@@ -12,7 +12,7 @@ export function keptSeen(s: Stood): string {
   return JSON.stringify([s.listed, s.code, s.when, s.firstSeenAt]);
 }
 
-export type Change = { kind: "gone"; goneOn: string } | { kind: "dates"; now: string | null; back: boolean } | { kind: "code"; now: string | null; back: boolean } | { kind: "back" };
+export type Change = { kind: "gone"; goneAt: string } | { kind: "dates"; now: string | null; back: boolean } | { kind: "code"; now: string | null; back: boolean } | { kind: "back" };
 
 /** The four values of a stored `seen`, or null when it is missing or is not what `keptSeen` writes. */
 function readSeen(seen: string | null): Stood | null {
@@ -42,7 +42,7 @@ function readSeen(seen: string | null): Stood | null {
 export function changeSince(seen: string | null, now: Stood & { goneAt: string | null }): Change | null {
   const was = readSeen(seen);
   if (!was) return null;
-  if (!now.listed) return was.listed ? { kind: "gone", goneOn: (now.goneAt ?? "").slice(0, 10) } : null;
+  if (!now.listed) return was.listed && now.goneAt ? { kind: "gone", goneAt: now.goneAt } : null;
   const back = !was.listed;
   if (now.when !== was.when) return { kind: "dates", now: now.when, back };
   if (now.code !== was.code) return { kind: "code", now: now.code, back };

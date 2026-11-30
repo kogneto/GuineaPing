@@ -79,7 +79,7 @@ export function ProfilePage() {
   return (
     <div className="narrow">
       <p className="crumb">
-        <Link to="/settings">← Settings</Link>
+        <Link to="/settings">← You</Link>
       </p>
       <h1>Your profile</h1>
       <p className="muted">

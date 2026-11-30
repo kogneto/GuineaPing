@@ -48,14 +48,14 @@ export function OpeningRow({ opening, clinic, onOpen, onKeep, faded, children }:
       <Link to={`/openings/${ref}`} className="row" onClick={onOpen}>
         <div className="or-top">
           {opening.pay ? <div className="or-pay clip2">{opening.pay}</div> : <div className="or-pay none">Pay not listed</div>}
-          {!faded && isNew(opening) && <span className="tag">New</span>}
+          {!faded && isNew(opening) && <span className="tag new">New</span>}
         </div>
         <div className="or-title clip2">{opening.title}</div>
         {clinic && <div className="or-line">{whereSays(clinic)}</div>}
         {when && <div className="or-line clip1">{when}</div>}
       </Link>
       {onKeep && (
-        <button type="button" className="or-keep" aria-pressed={opening.kept} aria-label={`Keep ${opening.title}`} onClick={() => onKeep(!opening.kept)}>
+        <button type="button" className="or-keep" aria-pressed={opening.kept} aria-label={`${opening.kept ? "Kept" : "Keep"}, ${opening.title}`} onClick={() => onKeep(!opening.kept)}>
           <Star filled={opening.kept} />
           <span aria-hidden="true">{opening.kept ? "Kept" : "Keep"}</span>
         </button>

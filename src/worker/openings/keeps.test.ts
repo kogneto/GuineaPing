@@ -137,7 +137,7 @@ describe("what changed in a kept Opening", () => {
     await env.DB.prepare("UPDATE clinic_openings SET gone_at = ? WHERE id = ?").bind("2026-11-28T10:00:00.000Z", "fortrea:a").run();
     expect(await keptFlags(ann())).toEqual({});
     const list = await kept(ann());
-    expect(list.openings[0]).toMatchObject({ id: "fortrea:a", goneAt: "2026-11-28T10:00:00.000Z", change: { kind: "gone", goneOn: "2026-11-28" } });
+    expect(list.openings[0]).toMatchObject({ id: "fortrea:a", goneAt: "2026-11-28T10:00:00.000Z", change: { kind: "gone", goneAt: "2026-11-28T10:00:00.000Z" } });
     expect(list.changed).toBe(1);
   });
 
@@ -195,6 +195,15 @@ describe("what changed in a kept Opening", () => {
     await keep(ann(), "fortrea:a", false);
     await keep(ann(), "fortrea:a", true);
     expect((await kept(ann())).openings[0]?.change).toBeNull();
+  });
+
+  it("keeps a change the Member has not looked at when they keep an Opening that is already kept", async () => {
+    await read([entry("a")], DAY1);
+    await keep(ann(), "fortrea:a", true);
+    await env.DB.prepare("UPDATE clinic_openings SET when_text = ?, first_seen_at = ? WHERE id = ?").bind("Jan 04 - Jan 12", DAY2, "fortrea:a").run();
+    // A second phone, or a page that has not caught up, keeps it again.
+    expect((await keep(ann(), "fortrea:a", true)).status).toBe(200);
+    expect((await kept(ann())).openings[0]?.change).toEqual({ kind: "dates", now: "Jan 04 - Jan 12", back: false });
   });
 });
 

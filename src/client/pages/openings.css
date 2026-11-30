@@ -2,12 +2,14 @@
 .openings .topbar-actions .btn { padding: 0 var(--s-3); font-size: var(--fs-14); }
 .changed-dot { display: inline-block; width: 8px; height: 8px; margin-left: var(--s-1); border-radius: 50%; background: var(--highlight); vertical-align: middle; }
 
-/* A link in a line of text keeps its small look and gets a 44px place to press. */
-.openings a.go, .openings button.link.go { position: relative; color: var(--accent); font-weight: 700; text-decoration: none; }
-.openings a.go::after, .openings button.link.go::after { content: ""; position: absolute; inset: -12px -8px; }
-.openings a.go:active, .openings button.link.go:active { opacity: 0.7; }
-.openings .status-line button.link.go { font-size: inherit; }
-.openings .sheet-says a.go { display: inline-block; }
+/* A link in a line of text keeps its small look and gets a 44px place to press. Not under .openings: the sheets are drawn outside it. */
+a.go, button.link.go { position: relative; color: var(--accent); font-weight: 700; text-decoration: none; }
+a.go::after, button.link.go::after { content: ""; position: absolute; inset: -12px -8px; }
+a.go:active, button.link.go:active { opacity: 0.7; }
+.status-line button.link.go { font-size: inherit; }
+/* In the status line the link's own box is 44px high, and its margin takes the extra back, so the lines around it stay where they were. */
+.status-line .go { display: inline-block; padding: var(--s-3) 0; margin: calc(-1 * var(--s-3)) 0; }
+.sheet-says a.go { display: inline-block; }
 
 .openings .chips { flex-wrap: wrap; margin: var(--s-3) 0 var(--s-1); }
 .openings a.pill { text-decoration: none; }
@@ -48,8 +50,8 @@
 .sheet-body .chips { margin: var(--s-2) 0; }
 .sheet-says { margin: var(--s-2) 0; color: var(--muted); font-size: var(--fs-14); line-height: 1.4; }
 .sheet-says.last { margin-top: var(--s-5); }
-.date-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); margin: var(--s-2) 0; }
+.date-boxes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-3); margin: var(--s-2) 0; }
 .date-boxes label { display: grid; gap: var(--s-1); font-size: var(--fs-14); font-weight: 700; }
-.date-boxes input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 var(--s-3); border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-16); font-weight: 400; }
+.date-boxes input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 0 var(--s-3); border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-16); font-weight: 400; }
 .date-boxes input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sheet-foot > .btn.wide { flex: 2; }

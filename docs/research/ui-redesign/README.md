@@ -19,3 +19,7 @@ critique it answers is `../ui-critique-2026-11.md`.
   (`kit.css`) and one pack of real sample content (`CONTENT.md`), so the ideas are compared and not
   the drawing. To look at them, copy the folder to `mock/` at the repo root, run the dev server and
   open `/mock/direction` (or a concept's name). `mock/` is not in git and is never deployed.
+- `tonight.md`: the build spec for the build of 2026-11-30, written after the owner answered the direction with "Go bolder". It takes `direction.md` as its base and says where it goes further or cuts.
+- `stay-readings.md`: how the nights of stay were read from each distinct stay wording in the local Clinics, with the reading beside each wording.
+
+The build of 2026-11-30 followed `tonight.md`.

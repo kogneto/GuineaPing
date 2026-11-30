@@ -87,7 +87,7 @@ export function DevicesPage() {
   return (
     <div className="narrow">
       <p className="crumb">
-        <Link to="/settings">← Settings</Link>
+        <Link to="/settings">← You</Link>
       </p>
       <div className="heading-row">
         <Illustration name="notifications" size="xs" />

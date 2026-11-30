@@ -12,28 +12,21 @@ export function sayDayShort(day: string, today: string): string {
   return day.slice(0, 4) === today.slice(0, 4) ? said.replace(/, \d{4}$/, "") : said;
 }
 
-/** The Clinic's words as the end of a sentence: closed with a full stop unless they end in a mark already. */
-const closed = (words: string): string => (/[.!?]$/.test(words) ? words : `${words}.`);
+/** The line a gone Opening carries under its top row, in the Member's own day. */
+export function goneSays(goneAt: string, today: string): string {
+  return `Gone from the Clinic's list on ${sayDayShort(dayOf(goneAt), today)}.`;
+}
 
-/** What changed in a kept Opening, in the words the page shows under its top. */
-export function changeSays(change: Change, today: string): string {
-  const back = " Back on the Clinic's list.";
-  switch (change.kind) {
-    case "gone":
-      return `Gone from the Clinic's list on ${sayDayShort(change.goneOn, today)}.`;
-    case "dates":
-      return (change.now ? `Dates changed. Now: ${closed(change.now)}` : "Dates changed. The Clinic's list no longer gives dates.") + (change.back ? back : "");
-    case "code":
-      return (change.now ? `Study code changed. Now: ${closed(change.now)}` : "Study code changed. No study code given now.") + (change.back ? back : "");
-    case "back":
-      return "Back on the Clinic's list.";
-  }
+/** Which of these refs name an Opening that is set aside on the Clinics' lists now: what "Not for me" hides along with the one the Member pressed it on. */
+export function setAsideRefs(refs: readonly string[], clinics: ClinicItem[]): string[] {
+  const marked = new Set(clinics.flatMap((c) => c.openings.filter((o) => o.mark).map((o) => refOf(o.id))));
+  return refs.filter((r) => marked.has(r));
 }
 
 /** The last day of the Member's waiting periods, when one has not ended yet; null otherwise. */
 export function waitingLine(studies: Pick<PastStudy, "freeOn">[], today: string): string | null {
   const last = studies.map((s) => s.freeOn).filter((day) => day > today).sort().pop();
-  return last ? `Your waiting period runs until ${sayDay(last)}.` : null;
+  return last ? `By your own dates, your waiting period runs until ${sayDay(last)}.` : null;
 }
 
 /** "First seen today", "First seen 12 days ago": the Member's own day, and never a day still to come, as a phone whose clock runs behind would say. */

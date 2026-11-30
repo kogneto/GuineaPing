@@ -1,9 +1,13 @@
 import type { ClinicItem, Opening } from "../../shared/api";
+import { openingRef } from "../../shared/deal";
 import { CLINICS_URL, useOpeningActions } from "../actions";
 import { useData } from "../cache";
 import { OpeningRow, type RowClinic } from "../components/OpeningRow";
 import { Async, Empty, TopBar } from "../kit";
 import { useScreen } from "../router";
+import { saveWalk } from "../walk";
+import { neighbourOf } from "./clinicsView";
+import { useFocusAfterRemoval } from "./KeptPage";
 import "./kept.css";
 
 type Aside = { opening: Opening; clinic: RowClinic };
@@ -26,6 +30,9 @@ function Asides({ clinics }: { clinics: ClinicItem[] }) {
   const actions = useOpeningActions();
   const set = clinics.filter((c) => !c.offList).flatMap((c): Aside[] => c.openings.filter((o) => o.mark).map((opening) => ({ opening, clinic: c })));
   const group = (mark: "not_this_time" | "not_for_me") => set.filter((a) => a.opening.mark === mark);
+  const backId = (a: Aside) => `aside-back-${a.opening.id}`;
+  const leaving = useFocusAfterRemoval(set.map(backId));
+  const refs = [...group("not_this_time"), ...group("not_for_me")].map((a) => openingRef(a.opening.id));
 
   if (set.length === 0) {
     return (
@@ -35,10 +42,19 @@ function Asides({ clinics }: { clinics: ClinicItem[] }) {
 
   const list = (items: Aside[]) => (
     <div className="rows">
-      {items.map(({ opening, clinic }) => (
-        <OpeningRow key={opening.id} opening={opening} clinic={clinic}>
+      {items.map((a) => (
+        <OpeningRow key={a.opening.id} opening={a.opening} clinic={a.clinic} onOpen={() => saveWalk({ from: "/aside", label: "Set aside", refs }, openingRef(a.opening.id))}>
           <div className="kept-change">
-            <button type="button" className="btn quiet" aria-label={`Put back ${opening.title}`} onClick={() => void actions.mark(opening, null)}>
+            <button
+              type="button"
+              id={backId(a)}
+              className="btn quiet"
+              aria-label={`Put back ${a.opening.title}`}
+              onClick={async () => {
+                const cancel = leaving(backId(a), neighbourOf(items.map(backId), backId(a)));
+                if (!(await actions.mark(a.opening, null))) cancel();
+              }}
+            >
               Put back
             </button>
           </div>

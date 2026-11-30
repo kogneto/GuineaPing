@@ -1,7 +1,7 @@
 // The router's pure parts, in a plain .ts file so tests can import them without a JSX build.
 
-/** What the app writes into history.state: `app` marks an entry the app made, `n` counts up from the entry the app loaded on, `scrollY` is where the page was when it was left. */
-export type AppState = { app: true; n: number; scrollY?: number; [key: string]: unknown };
+/** What the app writes into history.state: `app` marks an entry the app made, `n` counts up from the entry the app loaded on, `from` is the path the Member came from when the app pushed it, `scrollY` is where the page was when it was left. */
+export type AppState = { app: true; n: number; from?: string; scrollY?: number; [key: string]: unknown };
 
 // ---- Pure helpers (exported for tests) ----
 
@@ -39,3 +39,14 @@ export function documentTitle(title: string | null): string {
   return title ? `${title} - GuineaPing` : "GuineaPing";
 }
 
+
+/** The path of an address, without query or hash; "/clinics" is the Openings home, same as "/". */
+function placeOf(address: string): string {
+  const path = new URL(address, "http://x").pathname;
+  return path === "/clinics" ? "/" : path;
+}
+
+/** Whether a screen's back control can use history.back(): this entry was pushed by the app, and it was pushed from the very place the control names. */
+export function backIsHistory(n: number, from: string | undefined, fallback: string): boolean {
+  return n > 0 && from !== undefined && placeOf(from) === placeOf(fallback);
+}

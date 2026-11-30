@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
-import { applyQuery, canRestoreScroll, documentTitle, entryNumber, isAppState } from "./routerLogic";
+import { applyQuery, backIsHistory, canRestoreScroll, documentTitle, entryNumber, isAppState } from "./routerLogic";
 import type { AppState } from "./routerLogic";
 
 export type { AppState };
@@ -121,7 +121,7 @@ if (hasWindow) {
 
 // ---- Moving around ----
 
-export function navigate(to: string, opts: { replace?: boolean; state?: Record<string, unknown>; keepScroll?: boolean } = {}) {
+export function navigate(to: string, opts: { replace?: boolean; state?: Record<string, unknown>; keepScroll?: boolean; keepFocus?: boolean } = {}) {
   if (!hasWindow) return;
   clearTimeout(saveTimer);
   saveScroll(); // before leaving, so Back lands here
@@ -133,18 +133,24 @@ export function navigate(to: string, opts: { replace?: boolean; state?: Record<s
   const replace = opts.replace || target === location.pathname + location.search + location.hash;
   const n = entryNumber(history.state);
   if (replace) {
-    history.replaceState({ ...opts.state, app: true, n }, "", target);
+    const from = isAppState(history.state) ? history.state.from : undefined;
+    history.replaceState({ ...opts.state, app: true, n, ...(from !== undefined && { from }) }, "", target);
   } else {
-    history.pushState({ ...opts.state, app: true, n: n + 1 }, "", target);
+    history.pushState({ ...opts.state, app: true, n: n + 1, from: location.pathname }, "", target);
   }
+  if (pathChanged) keepFocusOnce = !!opts.keepFocus;
   sync();
   if (pathChanged && !opts.keepScroll) window.scrollTo(0, 0);
 }
 
-/** history.back() when this session came here from inside the app; otherwise navigate(fallback, { replace: true }). */
+/** history.back() when this entry was pushed from the place the control names (its own query and scroll come back); a push to the fallback when the app has entries behind but they lead elsewhere; a replace on a cold open. */
 export function goBack(fallback: string) {
-  if (hasWindow && entryNumber(history.state) > 0) history.back();
-  else navigate(fallback, { replace: true });
+  if (!hasWindow) return;
+  const n = entryNumber(history.state);
+  const from = isAppState(history.state) ? history.state.from : undefined;
+  if (backIsHistory(n, from, fallback)) history.back();
+  else if (n === 0) navigate(fallback, { replace: true });
+  else navigate(fallback);
 }
 
 /** The page's own address with these query changes (null removes one), as a string to pass to navigate. */
@@ -157,6 +163,7 @@ export function withQuery(changes: Record<string, string | null>): string {
 let lastScreenPath: string | null = null;
 let announceToken = 0;
 let latestTitle: string | null = null;
+let keepFocusOnce = false; // set by navigate({ keepFocus }); consumed by the next arrival, which announces without moving focus
 
 function liveRegion(): HTMLElement {
   let el = document.getElementById("route-says");
@@ -170,8 +177,10 @@ function liveRegion(): HTMLElement {
   return el;
 }
 
-/** After a change of path: moves focus to the page's h1 (once it has rendered; waits up to about a second) and says the title in the live region. */
+/** After a change of path: moves focus to the page's h1 unless the navigation asked to keep focus or focus sits in a toast or dialog (once it has rendered; waits up to about a second) and says the title in the live region. */
 function arriveOnScreen() {
+  const keepFocus = keepFocusOnce;
+  keepFocusOnce = false;
   const token = ++announceToken;
   const started = performance.now();
   const step = () => {
@@ -179,7 +188,10 @@ function arriveOnScreen() {
     const h1 = document.querySelector<HTMLElement>("main h1");
     if (h1) {
       if (!h1.hasAttribute("tabindex")) h1.setAttribute("tabindex", "-1");
-      h1.focus({ preventScroll: true });
+      const at = document.activeElement;
+      // Not while the Member is on a toast's Undo or inside an open dialog: that is where they were just put.
+      const holdsFocus = at instanceof Element && !!at.closest("[data-toast], .toast, [role=dialog]");
+      if (!keepFocus && !holdsFocus) h1.focus({ preventScroll: true });
       liveRegion().textContent = latestTitle ?? h1.textContent ?? "";
     } else if (performance.now() - started < 1000) {
       requestAnimationFrame(step);

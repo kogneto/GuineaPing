@@ -40,6 +40,16 @@ describe("what a change does to the cached Clinics", () => {
     expect(before).toEqual(clinics());
   });
 
+  it("shows three quick taps one after the other, at once, with the last one standing", () => {
+    // Each tap writes through when it is made, whatever the connection is doing: keep, stop, keep.
+    const first = withKept(frozen(clinics()), "a1", true);
+    const second = withKept(first, "a1", false);
+    const third = withKept(second, "a1", true);
+    expect(first![0]!.openings[0]!.kept).toBe(true);
+    expect(second![0]!.openings[0]!.kept).toBe(false);
+    expect(third![0]!.openings[0]!.kept).toBe(true);
+  });
+
   it("copes with nothing cached yet, and with an id that is not there", () => {
     expect(withKept(null, "a1", true)).toBeNull();
     expect(withMark(null, "a1", "not_this_time")).toBeNull();

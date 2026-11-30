@@ -16,6 +16,18 @@ if (typeof window !== "undefined") {
   window.addEventListener("pointerdown", stamp, true);
   window.addEventListener("pointerup", stamp, true);
 }
+/** Puts focus where the Member was (when `back` is still on the page), otherwise on the screen's h1, so it never falls to the body. */
+function placeFocus(back: HTMLElement | null | undefined) {
+  if (back?.isConnected) {
+    back.focus();
+    return;
+  }
+  const h1 = document.querySelector<HTMLElement>("main h1");
+  if (!h1) return;
+  if (!h1.hasAttribute("tabindex")) h1.setAttribute("tabindex", "-1");
+  h1.focus({ preventScroll: true });
+}
+
 /** Ask this when a change is made (before a request), and pass the answer to `say` as `byPointer`: by the time a slow reply comes the tap is long past. */
 export const changeByPointer = (): boolean => Date.now() - pointerAt < 1000;
 
@@ -103,14 +115,15 @@ export function Toast() {
       e.stopPropagation();
       dismiss?.();
     }
-    if (!back?.isConnected) return;
     e.preventDefault();
-    back.focus();
+    placeFocus(back);
   };
   const undo = () => {
     if (!current?.run) return;
     const { run, label, focusBack } = current;
+    const hadFocus = document.activeElement === undoButton.current;
     dismiss?.();
+    if (hadFocus) placeFocus(focusBack?.());
     // If it fails, the offer comes back, so it can be tried again.
     Promise.resolve()
       .then(run)
@@ -125,7 +138,7 @@ export function Toast() {
       </p>
       {current && (
         // Only a mouse resting on it holds it: a touch has no "leave" to end the wait.
-        <div className="toast" onPointerEnter={(e) => void (e.pointerType === "mouse" && setHeld(true))} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
+        <div className="toast" data-toast onPointerEnter={(e) => void (e.pointerType === "mouse" && setHeld(true))} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
           <span className="toast-says">{current.message}</span>
           {current.run && (
             <button type="button" ref={undoButton} onKeyDown={leave} onClick={undo}>

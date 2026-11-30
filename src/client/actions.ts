@@ -8,7 +8,7 @@ import type { ClinicItem, KeptList, Opening } from "../shared/api";
 import type { OpeningMark } from "../shared/openings";
 import { api } from "./api";
 import { dropCached, setCached } from "./cache";
-import { markChange, offListChange, undoing, withKept, withMark, withOffList, withPush, withSeen, withoutKept, type Step } from "./changes";
+import { failureReason, markChange, offListChange, setAsideSays, undoing, withKept, withMark, withOffList, withPush, withSeen, withoutKept, type Step } from "./changes";
 import { changeByPointer, useToast } from "./kit";
 
 export const CLINICS_URL = "/api/clinics";
@@ -23,8 +23,8 @@ export type OpeningActions = {
   push(clinic: Pick<ClinicItem, "id" | "name" | "place">, on: boolean): Promise<boolean>;
   /** Takes a Clinic off the Member's list, or puts it back. Undo of taking off also restores its Push. */
   offList(clinic: ClinicItem, off: boolean, opts?: { onUndone?: () => void }): Promise<boolean>;
-  /** Tells the server the Member has looked at a kept Opening, so its change is no longer news. Says nothing. */
-  seen(opening: Pick<Opening, "id">): void;
+  /** Tells the server the Member has looked at a kept Opening, so its change is no longer news. Says nothing; resolves true once saved. */
+  seen(opening: Pick<Opening, "id">): Promise<boolean>;
 };
 
 // ---- Doing it ----
@@ -54,8 +54,8 @@ function writeOver<T>(url: string, update: (old: T | null) => T | null, was?: Ma
   if (before === null) dropCached(url);
 }
 
-/** Writes one request's result to the cached lists before it is sent, and returns what puts them back. */
-function writeThrough([path, body]: Step): () => void {
+/** Writes one request's result to the cached lists, and returns what puts them back and the addresses it wrote to. */
+function writeThrough([path, body]: Step): { back: () => void; urls: string[] } {
   const was = new Map<string, unknown>();
   const b = body as { id: string; kept: boolean; mark: OpeningMark | null; on: boolean; off: boolean };
   if (path === "/api/openings/keep") {
@@ -69,69 +69,86 @@ function writeThrough([path, body]: Step): () => void {
   } else if (path === "/api/clinics/off-list") {
     writeOver<ClinicItem[]>(CLINICS_URL, (old) => withOffList(old, b.id, b.off), was);
   }
-  return () => was.forEach((old, url) => restore(url, old));
+  return { back: () => was.forEach((old, url) => restore(url, old)), urls: [...was.keys()] };
 }
+
+/**
+ * Changes asked for and not yet settled, how many have ever been asked for, and the lists waiting
+ * to be read again. A list is read again only when the last change has settled: read between two
+ * changes, it would come back as it was before the second and take that one's write off the screen.
+ */
+let unsettled = 0;
+let asked = 0;
+const stale = new Set<string>();
 
 /** A list read again from the server and written over what is cached, so the screens showing it stay up while it comes. */
 async function refresh(url: string): Promise<void> {
+  const at = asked;
   try {
     const fresh = await api<unknown>(url);
+    // A change asked for while this was on its way has written to the cache since: this answer is from before it.
+    if (at !== asked) {
+      if (unsettled === 0) return refresh(url);
+      stale.add(url);
+      return;
+    }
     setCached(url, () => fresh);
   } catch {
     dropCached(url);
   }
 }
 
-/** The server's reason, as a sentence. */
-const because = (e: unknown): string => {
-  const reason = e instanceof Error ? e.message : "Something went wrong";
-  return /[.!?]$/.test(reason) ? reason : `${reason}.`;
-};
-
 export function useOpeningActions(): OpeningActions {
   const { say } = useToast();
   return useMemo(() => {
     /**
-     * Sends the requests in order, each written through to the cache first. If one fails, only its
-     * own write goes back (what was saved before it stands), and the Toast says why. `then` runs
-     * after the last request, or after the last one saved, still in this change's turn, so a list
-     * it refreshes is up to date before the next change. `failed` may name the step that failed.
+     * Writes every request through to the cache at once, so a quick second tap sees the first,
+     * then sends them in order. If one fails, its write and those of the ones not sent go back
+     * (what was saved before it stands), and the Toast says why. Once no other change is waiting,
+     * saved or not, each list written to is read again so that nothing stale stays, and the
+     * `awaiting` lists are read again before this resolves, so the next screen finds them up to
+     * date. `failed` may name the step that failed.
      */
-    const run = (steps: Step[], failed: string | ((step: Step) => string), then?: () => Promise<void>): Promise<boolean> =>
-      queued(async () => {
-        let saved = 0;
-        for (const step of steps) {
-          const back = writeThrough(step);
+    const run = (steps: Step[], failed: string | ((step: Step) => string), awaiting: string[] = []): Promise<boolean> => {
+      const writes = steps.map(writeThrough);
+      unsettled++;
+      asked++;
+      for (const url of [...writes.flatMap((w) => w.urls), ...awaiting]) stale.add(url);
+      return queued(async () => {
+        let failure: { at: number; reason: string } | null = null;
+        for (const [at, step] of steps.entries()) {
           try {
             await api(step[0], "POST", step[1]);
           } catch (e) {
-            back();
-            if (saved > 0) await then?.();
-            say(`${typeof failed === "string" ? failed : failed(step)} ${because(e)}`);
-            return false;
+            failure = { at, reason: failureReason(e) };
+            break;
           }
-          saved++;
         }
-        await then?.();
-        return true;
+        if (failure) writes.slice(failure.at).reverse().forEach((w) => w.back());
+        unsettled--;
+        if (unsettled === 0) {
+          const urls = [...stale];
+          stale.clear();
+          const reads = urls.map((url) => [url, refresh(url)] as const);
+          await Promise.all(reads.filter(([url]) => awaiting.includes(url)).map(([, read]) => read));
+        }
+        if (failure) say(`${typeof failed === "string" ? failed : failed(steps[failure.at]!)} ${failure.reason}`);
+        return !failure;
       });
+    };
 
     const keep: OpeningActions["keep"] = async (opening, kept) => {
-      const byPointer = changeByPointer();
-      const saved = await run([["/api/openings/keep", { id: opening.id, kept }]], `Couldn't ${kept ? "keep" : "stop keeping"} ${opening.title}.`, () => (kept ? refresh(KEPT_URL) : Promise.resolve()));
-      if (saved) say(kept ? `Kept: ${opening.title}.` : `No longer kept: ${opening.title}.`, { undo: () => void keep(opening, !kept), byPointer });
+      const saved = await run([["/api/openings/keep", { id: opening.id, kept }]], `Couldn't ${kept ? "keep" : "stop keeping"} ${opening.title}.`, kept ? [KEPT_URL] : []);
+      // Focus stays on the star or the Keep button, whose pressed state says what happened; pressing it again is the undo.
+      if (saved) say(kept ? `Kept: ${opening.title}.` : `No longer kept: ${opening.title}.`, { undo: () => void keep(opening, !kept), byPointer: true });
       return saved;
     };
 
     const mark: OpeningActions["mark"] = async (opening, to, opts) => {
       const byPointer = changeByPointer();
       const change = markChange(opening, to);
-      // "Not for me" covers every entry of the study, which only the server can work out.
-      const studyWide = to === "not_for_me" || (to === null && opening.mark === "not_for_me");
-      const saved = await run(change.steps, to ? `Couldn't set aside ${opening.title}.` : `Couldn't put back ${opening.title}.`, async () => {
-        if (studyWide) await refresh(CLINICS_URL);
-        if (!to) await refresh(KEPT_URL);
-      });
+      // The Clinics are read again each time: "not for me" covers every entry of the study, which only the server can work out, and the Opening page reads them next.
+      const saved = await run(change.steps, to ? `Couldn't set aside ${opening.title}.` : `Couldn't put back ${opening.title}.`, to ? [CLINICS_URL] : [CLINICS_URL, KEPT_URL]);
       if (!saved) return false;
       if (!to) {
         say(`Put back: ${opening.title}.`, { byPointer });
@@ -140,7 +157,7 @@ export function useOpeningActions(): OpeningActions {
       const undo = async () => {
         if (await mark({ ...opening, mark: to }, null)) opts?.onUndone?.();
       };
-      say(`Set aside: ${opening.title}.`, { undo, byPointer });
+      say(setAsideSays(opening.title, to), { undo, byPointer });
       return true;
     };
 
@@ -152,7 +169,7 @@ export function useOpeningActions(): OpeningActions {
       const name = `${clinic.name}, ${clinic.place}`;
       const change = offListChange(clinic, off);
       // Kept leaves out Openings at a Clinic that is off the list, and brings them back with it.
-      const saved = await run(change.steps, off ? `Couldn't take ${name} off your list.` : `Couldn't put back ${name}.`, () => refresh(KEPT_URL));
+      const saved = await run(change.steps, off ? `Couldn't take ${name} off your list.` : `Couldn't put back ${name}.`, [CLINICS_URL, KEPT_URL]);
       if (!saved) return false;
       if (!off || !change.undo) {
         say(`Put back: ${name}.`, { byPointer });
@@ -160,7 +177,7 @@ export function useOpeningActions(): OpeningActions {
       }
       const back = undoing(change.undo);
       const undo = async () => {
-        const undone = await run(back.steps, (step) => (step[0] === "/api/clinics/push" ? `${name} is back on your list, but its Push couldn't be turned on again.` : `Couldn't put back ${name}.`), () => refresh(KEPT_URL));
+        const undone = await run(back.steps, (step) => (step[0] === "/api/clinics/push" ? `${name} is back on your list, but its Push couldn't be turned on again.` : `Couldn't put back ${name}.`), [CLINICS_URL, KEPT_URL]);
         if (!undone) return;
         say(`Put back: ${name}.`, { byPointer: changeByPointer() });
         opts?.onUndone?.();
@@ -169,16 +186,16 @@ export function useOpeningActions(): OpeningActions {
       return true;
     };
 
-    const seen: OpeningActions["seen"] = (opening) => {
-      void queued(async () => {
+    const seen: OpeningActions["seen"] = (opening) =>
+      queued(async () => {
         try {
           await api("/api/openings/seen", "POST", { id: opening.id });
         } catch {
-          return;
+          return false;
         }
         writeOver<KeptList>(KEPT_URL, (old) => withSeen(old, opening.id));
+        return true;
       });
-    };
 
     return { keep, mark, push, offList, seen };
   }, [say]);

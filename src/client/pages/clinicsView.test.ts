@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ClinicItem, Opening } from "../../shared/api";
-import { groupClinics, phoneLine, rowEnd, rowSays, stateSays, statusSays } from "./clinicsView";
+import { goneSays, groupClinics, neighbourOf, phoneLine, rowEnd, rowSays, stateSays, statusSays } from "./clinicsView";
 
 const opening = (mark: Opening["mark"] = null) => ({ mark }) as Opening;
 const clinic = (over: Partial<ClinicItem> = {}): ClinicItem => ({ id: "a", name: "A", place: "B", url: "https://x", miles: 1, read: true, lastReadAt: "2026-11-30T10:00:00Z", refused: false, pushNew: false, offList: false, openings: [], ...over });
@@ -75,5 +75,21 @@ describe("phoneLine", () => {
     expect(phoneLine(true, "ok", "default")).toBe("Turn on Pushes for this phone ›");
     expect(phoneLine(true, "needs-home-screen", "default")).toBe("Add GuineaPing to your Home Screen to get Pushes ›");
     expect(phoneLine(true, "unsupported", null)).toBe("This browser can't get Pushes.");
+  });
+});
+
+describe("neighbourOf", () => {
+  it("is the next one, else the previous, else nothing", () => {
+    expect(neighbourOf(["a", "b", "c"], "b")).toBe("c");
+    expect(neighbourOf(["a", "b", "c"], "c")).toBe("b");
+    expect(neighbourOf(["a"], "a")).toBeNull();
+    expect(neighbourOf(["a"], "z")).toBeNull();
+  });
+});
+
+describe("goneSays", () => {
+  it("names the day, with the year only when it is not this year", () => {
+    expect(goneSays("2026-11-28T12:00:00.000Z", "2026-11-30")).toBe("Gone from the Clinic's list on November 28.");
+    expect(goneSays("2025-11-28T12:00:00.000Z", "2026-11-30")).toBe("Gone from the Clinic's list on November 28, 2025.");
   });
 });

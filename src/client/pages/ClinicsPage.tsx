@@ -7,7 +7,8 @@ import { Async, StatusLine, Switch, TopBar } from "../kit";
 import { useData } from "../cache";
 import { pushSupport } from "../push";
 import { Link, navigate, useLocation, useScreen, withQuery } from "../router";
-import { groupClinics, listedOf, phoneLine, rowEnd, rowSays, statusSays } from "./clinicsView";
+import { groupClinics, listedOf, neighbourOf, phoneLine, rowEnd, rowSays, statusSays } from "./clinicsView";
+import { useFocusAfterRemoval } from "./KeptPage";
 import "./clinics.css";
 
 const nameOf = (c: Pick<ClinicItem, "name" | "place">) => `${c.name}, ${c.place}`;
@@ -65,6 +66,9 @@ function PhoneLine({ clinics }: { clinics: ClinicItem[] }) {
 
 function OffList({ clinics, open }: { clinics: ClinicItem[]; open: boolean }) {
   const actions = useOpeningActions();
+  const backId = (c: ClinicItem) => `clinic-back-${c.id}`;
+  const ids = clinics.map(backId);
+  const leaving = useFocusAfterRemoval(ids);
   if (!clinics.length) return null;
   return (
     <section className="clinics-off">
@@ -80,7 +84,16 @@ function OffList({ clinics, open }: { clinics: ClinicItem[]; open: boolean }) {
                   {c.name} <span className="clinic-line-place">· {c.place}</span>
                 </span>
               </span>
-              <button type="button" className="btn quiet" aria-label={`Put back ${nameOf(c)}`} onClick={() => void actions.offList(c, false)}>
+              <button
+                type="button"
+                id={backId(c)}
+                className="btn quiet"
+                aria-label={`Put back ${nameOf(c)}`}
+                onClick={async () => {
+                  const cancel = leaving(backId(c), neighbourOf(ids, backId(c)));
+                  if (!(await actions.offList(c, false))) cancel();
+                }}
+              >
                 Put back
               </button>
             </li>

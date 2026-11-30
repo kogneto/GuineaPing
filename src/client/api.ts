@@ -14,6 +14,13 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await res.text();
+  if (!res.ok && text) {
+    try {
+      JSON.parse(text);
+    } catch {
+      throw new ApiError(`Request failed (${res.status})`, res.status);
+    }
+  }
   const data = text ? JSON.parse(text) : null;
   if (!res.ok) throw new ApiError((data as { error?: string } | null)?.error ?? `Request failed (${res.status})`, res.status);
   return data as T;

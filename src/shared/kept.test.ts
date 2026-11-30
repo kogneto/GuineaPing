@@ -15,8 +15,8 @@ describe("keptSeen", () => {
 });
 
 describe("changeSince", () => {
-  it("names an Opening that is gone now and was listed when seen, with the day", () => {
-    expect(changeSince(seenAs(), now({ listed: false, goneAt: "2026-11-28T10:00:00.000Z" }))).toEqual({ kind: "gone", goneOn: "2026-11-28" });
+  it("names an Opening that is gone now and was listed when seen, with the moment it went", () => {
+    expect(changeSince(seenAs(), now({ listed: false, goneAt: "2026-11-28T10:00:00.000Z" }))).toEqual({ kind: "gone", goneAt: "2026-11-28T10:00:00.000Z" });
   });
 
   it("names nothing when it was gone when seen and still is", () => {

@@ -22,6 +22,7 @@ function OnList({ clinic }: { clinic: ClinicItem }) {
     "newest",
   );
   const refs = listed.map((o) => openingRef(o.id));
+  const none = listed.length === 0 && !!clinic.lastReadAt && !clinic.refused;
   const aside = clinic.openings.length - listed.length;
 
   const push = async (on: boolean) => {
@@ -46,7 +47,7 @@ function OnList({ clinic }: { clinic: ClinicItem }) {
       {rowEnd(clinic) === "switch" && <SwitchRow label={`Push me when ${clinic.name} lists a new Opening`} checked={clinic.pushNew} onChange={(on) => void push(on)} says="The Push shows the title, pay, dates and stay on your lock screen." />}
       {clinic.read && (
         <>
-          <h2 className="group-head">Openings</h2>
+          {(listed.length > 0 || none) && <h2 className="group-head">Openings</h2>}
           {listed.length > 0 ? (
             <div className="rows">
               {listed.map((o) => (
@@ -54,8 +55,9 @@ function OnList({ clinic }: { clinic: ClinicItem }) {
               ))}
             </div>
           ) : (
-            clinic.lastReadAt && !clinic.refused && <p className="muted">No Openings on its list right now.</p>
+            none && <p className="muted">No Openings on its list right now.</p>
           )}
+          {listed.length > 0 && <p className="muted fs-12 clinic-shown">Every Opening on its list is shown here, whatever your limits on Openings are.</p>}
           {aside > 0 && (
             <Link to="/aside" className="clinic-more">
               {aside} set aside ›
@@ -85,6 +87,7 @@ function Links({ clinic }: { clinic: ClinicItem }) {
       )}
       <li>
         <Link to={`/watches/new?clinic=${clinic.id}`}>Watch for its Trials ›</Link>
+        <p className="muted fs-14">Starts a Watch that sends an Alert when a new Trial on ClinicalTrials.gov names this Clinic. It works for every Clinic, because it never visits the Clinic's site.</p>
       </li>
     </ul>
   );

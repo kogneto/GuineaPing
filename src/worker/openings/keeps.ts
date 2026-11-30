@@ -35,11 +35,11 @@ export async function keepOpening(db: D1Database, memberId: string, openingId: u
   }
   const marks = await marksQuery(db, memberId).all();
   if (readMarks(marks.results)(row)) return { error: "Put it back before you keep it", status: 400 };
-  // Keeping one that is already kept changes nothing but `seen`; keeping one that was let go counts as kept now.
+  // Keeping one that is already kept changes nothing (its `seen` stands, so a change not yet looked at is not lost); keeping one that was let go counts as kept now.
   await db
     .prepare(
       `INSERT INTO keeps (member_id, opening_id, created_at, unkept_at, seen) VALUES (?1, ?2, ?3, NULL, ?4)
-       ON CONFLICT(member_id, opening_id) DO UPDATE SET created_at = CASE WHEN keeps.unkept_at IS NULL THEN keeps.created_at ELSE ?3 END, unkept_at = NULL, seen = ?4`,
+       ON CONFLICT(member_id, opening_id) DO UPDATE SET created_at = CASE WHEN keeps.unkept_at IS NULL THEN keeps.created_at ELSE ?3 END, unkept_at = NULL, seen = CASE WHEN keeps.unkept_at IS NULL THEN keeps.seen ELSE ?4 END`,
     )
     .bind(memberId, row.id, now, keptSeen(standing(row)))
     .run();

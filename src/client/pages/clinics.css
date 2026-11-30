@@ -26,3 +26,5 @@ a.clinic-line-main:active { opacity: 0.7; }
 .clinic-off-this p { margin: var(--s-2) 0 0; }
 .clinic-off-says { margin: 0 0 var(--s-3); font-size: var(--fs-16); }
 .clinic-off-says + .btn + .status-line { margin-top: var(--s-3); }
+.clinic-shown { margin: var(--s-2) 0 0; }
+.clinic-links p { margin: 0 0 var(--s-2); }

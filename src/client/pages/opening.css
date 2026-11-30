@@ -14,7 +14,7 @@
 .opening-pay .tag { flex: none; margin-top: var(--s-1); }
 .opening-title { margin: var(--s-2) 0 0; font-size: var(--fs-20); font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
 .opening-where, .opening-seen { margin: var(--s-2) 0 0; font-size: var(--fs-16); }
-.opening-where a { display: inline-block; padding: var(--s-2) 0; color: var(--accent); font-weight: 700; }
+.opening-where a { display: inline-flex; align-items: center; min-height: 44px; padding: var(--s-2) 0; color: var(--accent); font-weight: 700; }
 .opening-where { margin-top: var(--s-1); }
 .opening-seen { margin-top: 0; font-size: var(--fs-14); color: var(--muted); }
 

@@ -1,5 +1,6 @@
 /** The words and counts of the Clinics screen and the Clinic page, worked out from the data so they can be tested without a screen. */
 import type { ClinicItem, Opening } from "../../shared/api";
+import { dayOf, sayDay } from "../../shared/days";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -58,4 +59,17 @@ export function phoneLine(anyPushOn: boolean, support: "ok" | "needs-home-screen
   if (permission === "denied") return "This phone blocks Pushes. See Pushes ›";
   if (permission === "default") return "Turn on Pushes for this phone ›";
   return null;
+}
+
+/** The control to focus when the one named `id` goes with its row: the next of `ids`, else the previous, else null. */
+export function neighbourOf(ids: string[], id: string): string | null {
+  const at = ids.indexOf(id);
+  return at < 0 ? null : (ids[at + 1] ?? ids[at - 1] ?? null);
+}
+
+/** Under a kept Opening that has gone from the Clinic's list: when, by the Member's own day, with the year only when it is not this one. */
+export function goneSays(goneAt: string, today: string): string {
+  const day = dayOf(goneAt);
+  const said = day.slice(0, 4) === today.slice(0, 4) ? sayDay(day).replace(/, \d{4}$/, "") : sayDay(day);
+  return `Gone from the Clinic's list on ${said}.`;
 }

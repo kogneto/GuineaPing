@@ -19,7 +19,7 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { WatchEditorPage } from "./pages/WatchEditorPage";
 import { WatchesPage } from "./pages/WatchesPage";
 import { WatchPage } from "./pages/WatchPage";
-import { Link, useLocation } from "./router";
+import { Link, useLocation, useScreen } from "./router";
 import { useUnread } from "./unread";
 
 // The kit's drawing board, for building and looking at the pieces. It exists on a developer's machine only.
@@ -57,6 +57,7 @@ function route(path: string, me: Me | null) {
 }
 
 function NotFound() {
+  useScreen("Not found");
   return (
     <div className="empty">
       <Illustration name="lost" />

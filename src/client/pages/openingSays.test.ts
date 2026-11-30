@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { openingRef } from "../../shared/deal";
-import { changeSays, findOpening, firstSeenSays, sayDayShort, waitingLine } from "./openingSays";
+import { findOpening, firstSeenSays, goneSays, sayDayShort, setAsideRefs, waitingLine } from "./openingSays";
 
 describe("sayDayShort", () => {
   it("leaves the year out for this year only", () => {
@@ -9,23 +9,24 @@ describe("sayDayShort", () => {
   });
 });
 
-describe("changeSays", () => {
-  const today = "2026-11-30";
-  it("says a gone Opening", () => expect(changeSays({ kind: "gone", goneOn: "2026-11-28" }, today)).toBe("Gone from the Clinic's list on November 28."));
-  it("says new dates, or none", () => {
-    expect(changeSays({ kind: "dates", now: "Dec 03 2026 - Dec 29 2026", back: false }, today)).toBe("Dates changed. Now: Dec 03 2026 - Dec 29 2026.");
-    expect(changeSays({ kind: "dates", now: null, back: true }, today)).toBe("Dates changed. The Clinic's list no longer gives dates. Back on the Clinic's list.");
+describe("goneSays", () => {
+  it("says the day in the Member's own day, the year only when it is not this year", () => {
+    expect(goneSays("2026-11-28T12:00:00.000Z", "2026-11-30")).toBe("Gone from the Clinic's list on November 28.");
+    expect(goneSays("2025-12-03T12:00:00.000Z", "2026-11-30")).toBe("Gone from the Clinic's list on December 3, 2025.");
   });
-  it("says a new study code, or none", () => {
-    expect(changeSays({ kind: "code", now: "781236 3", back: true }, today)).toBe("Study code changed. Now: 781236 3. Back on the Clinic's list.");
-    expect(changeSays({ kind: "code", now: null, back: false }, today)).toBe("Study code changed. No study code given now.");
+});
+
+describe("setAsideRefs", () => {
+  const mk = (id: string, mark: string | null) => ({ id, mark });
+  const clinics = [{ openings: [mk("a:/1", null), mk("a:/2", "not_for_me")] }, { openings: [mk("b:/3", "not_this_time")] }];
+  it("names the refs whose Opening is set aside now", () => {
+    expect(setAsideRefs([openingRef("a:/1"), openingRef("a:/2"), openingRef("b:/3"), "gone"], clinics as never)).toEqual([openingRef("a:/2"), openingRef("b:/3")]);
   });
-  it("says it is back", () => expect(changeSays({ kind: "back" }, today)).toBe("Back on the Clinic's list."));
 });
 
 describe("waitingLine", () => {
   it("names the last day of the waiting periods still running", () => {
-    expect(waitingLine([{ freeOn: "2026-12-18" }, { freeOn: "2026-12-01" }], "2026-11-30")).toBe("Your waiting period runs until December 18, 2026.");
+    expect(waitingLine([{ freeOn: "2026-12-18" }, { freeOn: "2026-12-01" }], "2026-11-30")).toBe("By your own dates, your waiting period runs until December 18, 2026.");
   });
   it("says nothing once they have all ended, or when there are none", () => {
     expect(waitingLine([{ freeOn: "2026-11-30" }], "2026-11-30")).toBeNull();
@@ -43,7 +44,7 @@ describe("firstSeenSays", () => {
 describe("findOpening", () => {
   const opening = { id: "a:/x", title: "T", kept: false };
   const clinic = { id: "c", name: "C", place: "P", openings: [opening] };
-  const gone = { ...opening, id: "a:/gone", clinic: { id: "c", name: "C", place: "P", url: null, miles: null }, goneAt: "2026-11-28T01:00:00.000Z", change: { kind: "gone", goneOn: "2026-11-28" } };
+  const gone = { ...opening, id: "a:/gone", clinic: { id: "c", name: "C", place: "P", url: null, miles: null }, goneAt: "2026-11-28T01:00:00.000Z", change: { kind: "gone", goneAt: "2026-11-28T01:00:00.000Z" } };
   const kept = { openings: [gone], changed: 1, offList: 0 };
   it("finds an Opening on a Clinic's list, with its Clinic", () => {
     const view = findOpening(openingRef("a:/x"), [clinic] as never, null);
@@ -53,7 +54,7 @@ describe("findOpening", () => {
   it("finds one that has gone from the list in the kept list, with what changed", () => {
     const view = findOpening(openingRef("a:/gone"), [clinic] as never, kept as never);
     expect(view?.goneAt).toBe("2026-11-28T01:00:00.000Z");
-    expect(view?.change).toEqual({ kind: "gone", goneOn: "2026-11-28" });
+    expect(view?.change).toEqual({ kind: "gone", goneAt: "2026-11-28T01:00:00.000Z" });
   });
   it("finds nothing for another ref", () => expect(findOpening("nope", [clinic] as never, kept as never)).toBeNull());
 });

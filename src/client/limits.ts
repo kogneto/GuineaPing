@@ -26,7 +26,8 @@ export function remember(key: string, choice: string | null): void {
   }
 }
 
-export const VIEW_KEY = "guineaping.clinics.view";
+// A new key, not the old page's "guineaping.clinics.view": every phone starts on Best deal once, and what the Member then chooses is kept.
+export const VIEW_KEY = "guineaping.openings.order";
 export const DISTANCE_KEY = "guineaping.openings.distance";
 export const FOLLOW_UPS_KEY = "guineaping.clinics.followUps";
 export const STARTS_KEY = "guineaping.clinics.starts";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyQuery, canRestoreScroll, documentTitle, entryNumber, isAppState } from "./routerLogic";
+import { applyQuery, backIsHistory, canRestoreScroll, documentTitle, entryNumber, isAppState } from "./routerLogic";
 
 describe("isAppState", () => {
   it("accepts what the app writes", () => {
@@ -46,4 +46,25 @@ describe("canRestoreScroll", () => {
 describe("documentTitle", () => {
   it("adds the name", () => expect(documentTitle("Openings")).toBe("Openings - GuineaPing"));
   it("is just the name without a title", () => expect(documentTitle(null)).toBe("GuineaPing"));
+});
+
+describe("backIsHistory", () => {
+  it("goes back when the entry came from the place the control names", () => {
+    expect(backIsHistory(2, "/clinics/x", "/clinics/x")).toBe(true);
+  });
+  it("does not when it came from somewhere else", () => {
+    expect(backIsHistory(2, "/you", "/clinics")).toBe(false);
+  });
+  it("does not on a cold open", () => {
+    expect(backIsHistory(0, undefined, "/")).toBe(false);
+    expect(backIsHistory(0, "/", "/")).toBe(false);
+  });
+  it("treats / and /clinics as the same place", () => {
+    expect(backIsHistory(1, "/", "/clinics")).toBe(true);
+    expect(backIsHistory(1, "/clinics", "/")).toBe(true);
+  });
+  it("compares paths only", () => {
+    expect(backIsHistory(1, "/", "/?far=1&sort=deal")).toBe(true);
+    expect(backIsHistory(1, "/you", "/?far=1&sort=deal")).toBe(false);
+  });
 });
