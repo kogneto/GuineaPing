@@ -328,13 +328,18 @@ function ByClinic({ clinics, onMark, onPush, onOffList }: { clinics: Limited<Cli
 const UNDO_MS = 10_000;
 
 /**
- * When the Member last pressed a mouse button or touched the screen. A change made within a second
- * of that was made by pointer. Anything else came from the keyboard or a screen reader, and for
- * those the page moves focus, because the button they were on has just gone: to "Undo" when it is
- * offered, and to the list again afterwards.
+ * When the Member last pressed or let go of a mouse button, or touched or left the screen. A
+ * change made within a second of that was made by pointer. Anything else came from the keyboard
+ * or a screen reader, and for those the page moves focus, because the button they were on has
+ * just gone: to "Undo" when it is offered, and to the list again afterwards. Letting go counts as
+ * well as pressing, so a press held for longer than a second is still a pointer's.
  */
 let pointerAt = 0;
-if (typeof window !== "undefined") window.addEventListener("pointerdown", () => void (pointerAt = Date.now()), true);
+if (typeof window !== "undefined") {
+  const stamp = () => void (pointerAt = Date.now());
+  window.addEventListener("pointerdown", stamp, true);
+  window.addEventListener("pointerup", stamp, true);
+}
 const byPointer = () => Date.now() - pointerAt < 1000;
 
 /** The card or row after the one the Member is on, or failing that the one before it: where they will be once theirs has gone. */
