@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Same structure, tightened</title>
+    <link rel="stylesheet" href="/mock/kit.css" />
+    <!-- The app's own typeface. Keep this line as it is, and add no scripts to the page. -->
+    <link rel="stylesheet" href="/node_modules/@fontsource-variable/nunito/index.css" />
+    <style>
+      /* Only what this concept needs beyond the kit. Keep it short. */
+      .phone .content { padding: 8px 16px; gap: 6px; }
+      .phone .card { padding: 10px 12px; gap: 2px; box-shadow: none; border: 1px solid var(--line); border-radius: 12px; }
+      .phone .card.open { border-color: var(--accent); }
+      .phone .line { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 12px; }
+      .phone .controls { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; min-height: 44px; }
+      .phone .controls .chip { padding: 0 10px; }
+      .phone .results { min-height: 56px; display: grid; align-content: center; }
+      .phone .kv { display: grid; grid-template-columns: 80px 1fr; gap: 2px 8px; }
+      .phone .kv > :nth-child(odd) { color: var(--muted); }
+      .phone .list > * { padding: 5px 0; }
+      .phone .list > :last-child { border-bottom: 0; }
+      .phone .card.pts { padding: 0 12px; }
+      .phone .topbar .side { width: 80px; }
+      .phone .topbar .muted { font-weight: 400; }
+      .phone .bar { gap: 6px; }
+      .phone .bar .btn { padding: 0 8px; font-size: 0.875rem; }
+      .phone .bar .btn.grow { flex: 1; }
+    </style>
+  </head>
+  <body>
+    <h1 class="board-title">Same structure, tightened</h1>
+    <p class="board-pitch">Keep the four tabs and today's screens, and fix the six repeating faults once with shared pieces: a slim top bar, summary rows, and actions that stay on screen.</p>
+    <div class="board">
+
+      <div class="shot">
+        <div class="label">1. Openings</div>
+        <div class="phone">
+          <div class="topbar"><span>Openings</span><span class="xs muted">Read 12 min ago</span></div>
+          <div class="content">
+            <div class="notice line"><span>By your dates, you wait until Dec 18, 2026</span><span>›</span></div>
+            <div class="controls">
+              <span class="chip on">Openings</span>
+              <span class="chip">By Clinic</span>
+              <span class="chip">Best deal ▾</span>
+              <span class="chip">Filters</span>
+            </div>
+            <div class="results">
+              <div class="small strong">3 within 100 mi · 2 new today</div>
+              <div class="small muted">158 farther hidden (1 new today). <span class="link">Show all</span></div>
+            </div>
+            <div class="card">
+              <div class="row"><div class="pay sm">$22,524 to $23,132</div><span class="badge">New</span></div>
+              <div class="small strong clip2">Clinical Research Study for Adults on GLP-1 Medication</div>
+              <div class="small muted">Fortrea · Madison, WI · 1 mi</div>
+              <div class="small clip2">1 stay of 4 to 8 nights &amp; 12 to 16 outpatient visits</div>
+            </div>
+            <div class="card">
+              <div class="pay sm">$10,784</div>
+              <div class="small strong clip2">Healthy Men, age 18-55 needed</div>
+              <div class="small muted">Fortrea · Madison, WI · 1 mi</div>
+              <div class="small clip2">Dec 03 2026 - Dec 29 2026 · 1 stay of 20 nights &amp; 1 follow-up visit</div>
+            </div>
+            <div class="card">
+              <div class="row"><div class="pay sm">$4,200</div><span class="badge">New</span></div>
+              <div class="small strong clip2">Champagne</div>
+              <div class="small muted">AbbVie · Grayslake, IL · 85 mi</div>
+              <div class="small clip2">13 or 14 December 2026 · Overnight</div>
+            </div>
+            <div class="stack">
+              <div class="small muted">That is all within 100 mi. 158 farther Openings are hidden.</div>
+              <div class="row"><span class="btn grow">Show all</span><span class="btn ghost grow">Change distance</span></div>
+            </div>
+          </div>
+          <div class="tabbar">
+            <div class="tab on"><i>＋</i>Openings</div>
+            <div class="tab"><i>◔</i>Alerts</div>
+            <div class="tab"><i>◉</i>Watches</div>
+            <div class="tab"><i>≡</i>Settings</div>
+          </div>
+        </div>
+        <div class="note">The Member sees 3 Openings within 100 mi, a count of the 158 hidden ones, and can open a row, change the order or Filters, or Show all.</div>
+      </div>
+
+      <div class="shot">
+        <div class="label">2. An Opening opened</div>
+        <div class="phone">
+          <div class="topbar"><span>Openings</span><span class="xs muted">Read 12 min ago</span></div>
+          <div class="content">
+            <div class="notice line"><span>By your dates, you wait until Dec 18, 2026</span><span>›</span></div>
+            <div class="controls">
+              <span class="chip on">Openings</span>
+              <span class="chip">By Clinic</span>
+              <span class="chip">Best deal ▾</span>
+              <span class="chip">Filters</span>
+            </div>
+            <div class="results">
+              <div class="small strong">3 within 100 mi · 2 new today</div>
+              <div class="small muted">158 farther hidden (1 new today). <span class="link">Show all</span></div>
+            </div>
+            <div class="card open">
+              <div class="row"><div class="pay sm">$22,524 to $23,132</div><span class="badge">New</span></div>
+              <div class="small strong">Clinical Research Study for Adults on GLP-1 Medication</div>
+              <div class="small muted">Fortrea · Madison, WI · 1 mi</div>
+              <div class="kv small">
+                <span>When</span><span class="muted">The Clinic's list doesn't say.</span>
+                <span>Stay</span><span>1 stay of 4 to 8 nights &amp; 12 to 16 outpatient visits</span>
+                <span>Who</span><span>Age 18-70</span>
+                <span>Study code</span><span>781236 3 · first seen today</span>
+              </div>
+              <div class="row" style="min-height:44px"><span class="small strong">Push me new Openings at Fortrea</span><span class="switch on"></span></div>
+              <div class="btn">Open at Clinic ↗</div>
+              <div class="row"><span class="btn quiet grow">Not this time</span><span class="btn quiet grow">Not for me</span></div>
+            </div>
+            <div class="card">
+              <div class="pay sm">$10,784</div>
+              <div class="small strong clip2">Healthy Men, age 18-55 needed</div>
+              <div class="small muted">Fortrea · Madison, WI · 1 mi</div>
+              <div class="small clip2">Dec 03 2026 - Dec 29 2026 · 1 stay of 20 nights &amp; 1 follow-up visit</div>
+            </div>
+          </div>
+          <div class="tabbar">
+            <div class="tab on"><i>＋</i>Openings</div>
+            <div class="tab"><i>◔</i>Alerts</div>
+            <div class="tab"><i>◉</i>Watches</div>
+            <div class="tab"><i>≡</i>Settings</div>
+          </div>
+        </div>
+        <div class="note">The Member sees When, Stay, Who and the study code in place, and can turn on Push for Fortrea, open the Clinic's page, or set the Opening aside.</div>
+      </div>
+
+      <div class="shot">
+        <div class="label">3. Alert page</div>
+        <div class="phone">
+          <div class="topbar"><span class="link side">← Alerts</span><span>Alert</span><span class="side"></span></div>
+          <div class="content">
+            <div class="h1">A Study of the Safety and Blood Levels of XR-204 in Healthy Adults After Single and Repeated Doses</div>
+            <div class="stack" style="gap:2px">
+              <div class="small">Recruiting now · Phase 1 · Tests a drug · Ages 18–55 · Healthy volunteers welcome</div>
+              <div class="small">Nearest site: Madison, Wisconsin, 3 mi. Also Dallas, Texas.</div>
+              <div class="xs muted">Found by the Watch “Drug studies near me” · First posted November 20, 2026 · NCT07990001</div>
+            </div>
+            <div>
+              <div class="h2">Points to check</div>
+              <div class="small muted">Compare each yourself. The study team decides.</div>
+            </div>
+            <div class="card flat pts">
+              <div class="list">
+                <div><div class="small">Body mass index (BMI) between 18.5 and 32.0 kg/m2</div><div class="xs strong accent">Your BMI: 25.8</div></div>
+                <div><div class="small">Non-smokers who have not used nicotine-containing products for at least 3 months</div><div class="xs strong accent">You said you don't use nicotine</div></div>
+                <div><div class="small">Donation of blood or plasma within 56 days before the first dose</div><div class="xs strong accent">Your last donation: October 20, 2026, 40 days ago</div></div>
+                <div><div class="small">Participation in another clinical study within 30 days before the first dose</div><div class="xs strong accent">Your last study ended November 18, 2026</div></div>
+              </div>
+            </div>
+            <div class="card flat line"><span class="small strong">Where · 2 sites</span><span>›</span></div>
+          </div>
+          <div class="bar">
+            <span class="btn ghost">Interested</span>
+            <span class="btn ghost">Not for me</span>
+            <span class="btn grow">ClinicalTrials.gov ↗</span>
+          </div>
+          <div class="tabbar">
+            <div class="tab"><i>＋</i>Openings</div>
+            <div class="tab on"><i>◔</i>Alerts</div>
+            <div class="tab"><i>◉</i>Watches</div>
+            <div class="tab"><i>≡</i>Settings</div>
+          </div>
+        </div>
+        <div class="note">The Member sees the Trial, its four Points to check beside their own facts, and can mark it Interested, Not for me, or open ClinicalTrials.gov without scrolling.</div>
+      </div>
+
+    </div>
+  </body>
+</html>
