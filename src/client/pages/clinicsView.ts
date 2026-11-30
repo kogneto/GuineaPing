@@ -49,15 +49,15 @@ export function stateSays(clinic: Pick<ClinicItem, "read" | "refused" | "lastRea
 }
 
 /**
- * The line on the Clinics screen about this phone, or null for nothing to say. It is for a Member who has a Push on
+ * The line on the Clinics screen about this device, or null for nothing to say. It is for a Member who has a Push on
  * and cannot be shown to have a Device here: only the browser's own answers are used, so it never claims more than it knows.
  */
 export function phoneLine(anyPushOn: boolean, support: "ok" | "needs-home-screen" | "unsupported", permission: "granted" | "denied" | "default" | null): string | null {
   if (!anyPushOn) return null;
   if (support === "needs-home-screen") return "Add GuineaPing to your Home Screen to get Pushes ›";
   if (support === "unsupported") return "This browser can't get Pushes.";
-  if (permission === "denied") return "This phone blocks Pushes. See Pushes ›";
-  if (permission === "default") return "Turn on Pushes for this phone ›";
+  if (permission === "denied") return "This device blocks Pushes. See Pushes ›";
+  if (permission === "default") return "Turn on Pushes for this device ›";
   return null;
 }
 

@@ -71,8 +71,8 @@ describe("phoneLine", () => {
     expect(phoneLine(true, "ok", "granted")).toBeNull();
   });
   it("says what the browser itself says", () => {
-    expect(phoneLine(true, "ok", "denied")).toBe("This phone blocks Pushes. See Pushes ›");
-    expect(phoneLine(true, "ok", "default")).toBe("Turn on Pushes for this phone ›");
+    expect(phoneLine(true, "ok", "denied")).toBe("This device blocks Pushes. See Pushes ›");
+    expect(phoneLine(true, "ok", "default")).toBe("Turn on Pushes for this device ›");
     expect(phoneLine(true, "needs-home-screen", "default")).toBe("Add GuineaPing to your Home Screen to get Pushes ›");
     expect(phoneLine(true, "unsupported", null)).toBe("This browser can't get Pushes.");
   });
