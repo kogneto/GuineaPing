@@ -1,0 +1,21 @@
+/* A Watch's page. Prefix wp-. Tokens only. */
+.wp-private { margin: 0 0 var(--s-2); font-size: var(--fs-14); line-height: 1.4; color: var(--muted); }
+.wp-tag { display: inline-block; padding: 0 var(--s-2); border: 1px solid var(--line); border-radius: var(--pill); color: var(--muted); font-size: var(--fs-12); font-weight: 700; line-height: 1.6; vertical-align: baseline; }
+
+/* What it looks for: a label over its words, one pair to a row. */
+.wp-table { margin: 0; }
+.wp-table > div { padding: var(--s-2) 0; border-bottom: 1px solid var(--line); }
+.wp-table > div:last-child { border-bottom: 0; }
+.wp-table dt { color: var(--muted); font-size: var(--fs-14); line-height: 1.4; }
+.wp-table dd { margin: 0; font-size: var(--fs-16); line-height: 1.4; overflow-wrap: anywhere; }
+.wp-alerts-on { margin: var(--s-3) 0 0; font-size: var(--fs-14); line-height: 1.4; color: var(--muted); }
+
+.wp-recent-says { margin: 0 0 var(--s-2); font-size: var(--fs-14); line-height: 1.4; color: var(--muted); }
+.wp-asking { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); padding: var(--s-4) 0; text-align: center; color: var(--muted); font-size: var(--fs-14); }
+.wp-asking p { margin: 0; }
+.wp-fail { padding: var(--s-3) 0; }
+.wp-fail p { margin: 0 0 var(--s-2); color: var(--danger); font-size: var(--fs-14); line-height: 1.4; }
+.wp-more { display: flex; width: 100%; margin-top: var(--s-4); }
+.wp-extra { padding-bottom: var(--s-2); }
+.wp-extra .wp-sites { margin: var(--s-1) 0 0; color: var(--muted); font-size: var(--fs-14); line-height: 1.35; }
+.wp-cap { margin: var(--s-3) 0 0; color: var(--muted); font-size: var(--fs-14); line-height: 1.4; }

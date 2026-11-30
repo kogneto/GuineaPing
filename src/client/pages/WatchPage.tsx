@@ -1,85 +1,189 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { Trial, Watch } from "../../shared/api";
 import { criteriaRows } from "../../shared/criteria";
-import { api } from "../api";
+import { locationsText } from "../../shared/plain";
+import { useData } from "../cache";
+import { failureReason } from "../changes";
 import { Illustration } from "../components/Illustration";
-import { TrialList } from "../components/TrialCard";
-import { Link, navigate, useScreen } from "../router";
-import { FollowButton } from "./WatchesPage";
+import { TrialClinics } from "../components/TrialCard";
+import { TrialRow } from "../components/TrialRow";
+import { Async, Chip, Disclosure, Empty, StatusLine, SwitchRow, TopBar } from "../kit";
+import { Link, navigate, useLocation, useScreen, withQuery } from "../router";
+import { useFollow } from "./WatchesPage";
+import { PRIVATE_SAYS, RECENT_SAYS, alertsOn, canSortNearest, capSays, failingSays, inOrder, moreSays, postedSays, recentUrl, shownCount, watchUrl } from "./watchSays";
+import "./watch.css";
 
-/** What a Watch sends Alerts for, which depends on whether it could record every Trial it matches. */
-const ALERTS_ON = {
-  all: "This Watch alerts on any trial that starts to match from now on, including one posted long ago that changes, such as adding a site or reopening.",
-  recent: "This Watch matches more than 1,000 trials, so it alerts only on newly posted ones. An older trial that changes and starts to match is missed; narrow the Watch to catch those.",
-  unknown: "It alerts on newly posted trials. At the next hourly check GuineaPing works out whether it can also catch older trials that change.",
-};
+const rowId = (nctId: string) => `wp-trial-${nctId}`;
 
-export function WatchPage({ id }: { id: string }) {
-  const [watch, setWatch] = useState<Watch | null>(null);
-  const [recent, setRecent] = useState<Trial[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [recentError, setRecentError] = useState<string | null>(null);
-  useScreen(watch ? watch.name : null);
+/** What the Watch looks for, as a table, and what it sends Alerts on. */
+function Looks({ watch }: { watch: Watch }) {
+  return (
+    <Disclosure title="What it looks for">
+      <dl className="wp-table">
+        {criteriaRows(watch.criteria).map(([label, text]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{text}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="wp-alerts-on">{alertsOn(watch.knows)}</p>
+    </Disclosure>
+  );
+}
 
+/** Under a Recent match, outside its link: the Clinics that list the Trial, and the sites beyond the nearest. */
+export function MatchExtras({ trial }: { trial: Trial }) {
+  const sites = trial.locations.length > 1 ? locationsText(trial.locations) : null;
+  return (
+    <div className="wp-extra">
+      <TrialClinics trial={trial} />
+      {sites && <p className="wp-sites">{sites}</p>}
+    </div>
+  );
+}
+
+/** Trials first posted in the last 30 days that match the Watch, nearest first when the Member asks, 25 at a time. */
+function Recent({ id }: { id: string }) {
+  const state = useData<Trial[]>(recentUrl(id));
+  const { query } = useLocation();
+  const nearest = query.get("near") === "1";
+  const shown = shownCount(query.get("n"));
+  // The first row a press of "Show more" brings in takes focus, so the press never leaves it on a button that has gone.
+  const focusAt = useRef<string | null>(null);
   useEffect(() => {
-    api<Watch>(`/api/watches/${id}`).then(setWatch, (e: Error) => setError(e.message));
-    api<Trial[]>(`/api/watches/${id}/recent`).then(setRecent, (e: Error) => setRecentError(e.message));
-  }, [id]);
+    const at = focusAt.current;
+    if (!at) return;
+    focusAt.current = null;
+    document.getElementById(rowId(at))?.focus();
+  }, [shown]);
 
-  const remove = async () => {
-    if (!watch || !confirm(`Delete “${watch.name}”? Anyone following it will stop getting Alerts for it.`)) return;
-    await api(`/api/watches/${id}`, "DELETE");
-    navigate("/watches");
-  };
+  const trials = state.data;
+  let body;
+  if (trials === null && state.error) {
+    body = (
+      <div className="wp-fail" role="alert">
+        <p>{failureReason(state.error)}</p>
+        <button type="button" className="btn quiet" onClick={() => void state.reload()}>
+          Try again
+        </button>
+      </div>
+    );
+  } else if (trials === null) {
+    body = (
+      <div className="wp-asking" role="status">
+        <Illustration name="reading" size="xs" />
+        <p>Asking ClinicalTrials.gov…</p>
+      </div>
+    );
+  } else if (!trials.length) {
+    body = (
+      <Empty title="Nothing posted in the last 30 days matches.">
+        <p>Still watching for new ones.</p>
+      </Empty>
+    );
+  } else {
+    const ordered = inOrder(trials, nearest);
+    const visible = ordered.slice(0, shown);
+    const more = moreSays(ordered.length, shown);
+    body = (
+      <>
+        {canSortNearest(trials) && (
+          <div className="chips">
+            <Chip pressed={nearest} onClick={() => navigate(withQuery({ near: nearest ? null : "1" }), { replace: true, keepFocus: true })}>
+              Nearest first
+            </Chip>
+          </div>
+        )}
+        <p className="visually-hidden" role="status">
+          {canSortNearest(trials) ? (nearest ? "Showing nearest first." : "Showing newest first.") : ""}
+        </p>
+        <div className="rows">
+          {visible.map((t) => (
+            <TrialRow key={t.nctId} trial={t} href={t.url} id={rowId(t.nctId)} foot={postedSays(t)} wrap>
+              <MatchExtras trial={t} />
+            </TrialRow>
+          ))}
+        </div>
+        {!more && capSays(trials.length) && <p className="wp-cap">{capSays(trials.length)}</p>}
+        {more && (
+          <button
+            type="button"
+            className="btn quiet wp-more"
+            onClick={() => {
+              focusAt.current = ordered[shown]?.nctId ?? null;
+              navigate(withQuery({ n: String(shown + 25) }), { replace: true, keepFocus: true });
+            }}
+          >
+            {more}
+          </button>
+        )}
+      </>
+    );
+  }
+  return (
+    <section aria-labelledby="wp-recent">
+      <h2 className="group-head" id="wp-recent">
+        Recent matches
+      </h2>
+      <p className="wp-recent-says">{RECENT_SAYS}</p>
+      {body}
+    </section>
+  );
+}
 
-  if (error) return <p className="error">{error}</p>;
-  if (!watch) return <p className="muted">Loading…</p>;
-  const rows = criteriaRows(watch.criteria);
-
+function WatchBody({ watch }: { watch: Watch }) {
+  const follow = useFollow();
   return (
     <>
-      <p className="crumb">
-        <Link to="/watches">← Watches</Link>
-      </p>
-      <div className="title-row">
-        <h1>
-          {watch.name} {watch.private && <span className="tag">Private</span>}
-        </h1>
-        <FollowButton watch={watch} onChange={setWatch} />
-      </div>
       {watch.private && (
-        <div className="callout">
-          <Illustration name="private" size="xs" />
-          <p className="muted small">This is a Private watch. Only you can see or follow it.</p>
-        </div>
-      )}
-      {watch.failing && (
-        <p className="error">
-          GuineaPing hasn't been able to check this Watch for over a day. It keeps trying every hour and will catch up on anything it missed.
-          {watch.isOwner && " If this goes on, try editing its conditions or keywords."}
+        <p className="wp-private">
+          <span className="wp-tag">Private</span> {PRIVATE_SAYS}
         </p>
       )}
-      <dl className="facts-table">
-        {rows.map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-      </dl>
-      {watch.isOwner && (
-        <p className="actions">
-          <Link to={`/watches/${id}/edit`} className="button secondary">
-            Edit
-          </Link>
-          <button className="danger" onClick={remove}>
-            Delete
-          </button>
-        </p>
-      )}
-      <h2>Recent matches</h2>
-      <p className="muted small">Trials first posted in the last 30 days. These don't send Alerts. {ALERTS_ON[watch.knows ?? "unknown"]}</p>
-      {recentError ? <p className="error">{recentError}</p> : <TrialList trials={recent} empty="Nothing posted in the last 30 days matches. Still watching for new ones." art="lookout" />}
+      {watch.failing && <StatusLine tone="warn">{failingSays(watch.isOwner)}</StatusLine>}
+      <SwitchRow label="Follow this Watch" checked={watch.following} onChange={(on) => void follow(watch, on)} />
+      <Looks watch={watch} />
+      <Recent id={watch.id} />
     </>
+  );
+}
+
+/** A Watch: its name, the switch that follows it, what it looks for, and the Trials it matched in the last 30 days. */
+export function WatchPage({ id }: { id: string }) {
+  const state = useData<Watch>(watchUrl(id));
+  const watch = state.data;
+  // The Watch was deleted, or made Private by its Owner, or never was: the server says 404 either way.
+  const gone = state.error?.status === 404;
+  useScreen(gone ? "That Watch is gone" : watch ? watch.name : null);
+
+  return (
+    <div className="screen">
+      <TopBar
+        title={gone ? "That Watch is gone" : watch ? watch.name : "Watch"}
+        back={{ to: "/watches", label: "Watches" }}
+        actions={
+          watch?.isOwner && !gone ? (
+            <Link to={`/watches/${id}/edit`} className="btn quiet">
+              Edit
+            </Link>
+          ) : undefined
+        }
+      />
+      {gone ? (
+        <Empty
+          title="That Watch is gone"
+          action={
+            <Link to="/watches" className="btn">
+              See Watches
+            </Link>
+          }
+        />
+      ) : (
+        <Async state={state} what="the Watch" rows={4}>
+          {(w) => <WatchBody watch={w} />}
+        </Async>
+      )}
+    </div>
   );
 }

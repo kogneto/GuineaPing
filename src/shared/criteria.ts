@@ -204,6 +204,20 @@ export function withProfile(form: CriteriaForm, profile: Profile, thisYear: numb
   };
 }
 
+/**
+ * Copies only who the Watch is for from a Profile: age, sex and conditions. ZIP code, distance and the
+ * healthy-volunteers tick stay as they are, for a Watch that starts at a Clinic, which may be far from home.
+ * Conditions are only filled in when none are typed yet.
+ */
+export function withProfilePerson(form: CriteriaForm, profile: Profile, thisYear: number): CriteriaForm {
+  return {
+    ...form,
+    ...(profile.birthYear !== null ? { age: String(thisYear - profile.birthYear) } : {}),
+    ...(profile.sex ? { sex: profile.sex } : {}),
+    ...(!form.conditions.trim() && profile.conditions.length ? { conditions: profile.conditions.join(", ") } : {}),
+  };
+}
+
 const split = (s: string) =>
   s
     .split(/[,;\n]/)

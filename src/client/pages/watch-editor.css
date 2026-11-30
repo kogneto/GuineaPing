@@ -1,0 +1,38 @@
+/* The Watch editor. Tokens only; class names start with we-. */
+
+.we-form { padding-bottom: var(--s-4); }
+
+/* "Filled in from your Profile. Clear" and "Fill in from my Profile" */
+.we-fill { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin: var(--s-2) 0 0; font-size: var(--fs-14); color: var(--muted); }
+
+.we-suggest { margin: calc(-1 * var(--s-2)) 0 var(--s-2); }
+.we-suggest .chips { margin: var(--s-1) 0 0; }
+
+/* Clinics: a chip per Clinic, which may be longer than the screen is wide. */
+.we-clinics { margin: 0; }
+.we-clinics:focus { outline: none; }
+.we-clinics .pill { max-width: 100%; white-space: normal; text-align: left; line-height: 1.25; padding-top: var(--s-2); padding-bottom: var(--s-2); }
+.we-hint { margin: 0 0 var(--s-2); line-height: 1.4; }
+
+/* A group of tick boxes under More: the old fieldset border and legend padding are not wanted. */
+.we-group { margin: var(--s-4) 0 0; padding: 0; border: 0; min-width: 0; }
+.we-group legend { padding: 0; font-size: var(--fs-16); font-weight: 700; line-height: 1.25; }
+.we-group .field { margin: var(--s-3) 0; }
+.disclosure .we-group:first-child { margin-top: 0; }
+
+.we-private { margin: var(--s-4) 0 0; }
+
+.we-delete-row { margin: var(--s-4) 0 var(--s-5); }
+.we-delete.btn.quiet { color: var(--danger); }
+
+/* A problem that belongs to no field, above the buttons. */
+.we-bar-problem { flex: 1 0 100%; margin: 0; font-size: var(--fs-14); line-height: 1.4; color: var(--danger); }
+
+/* The sheet of Recent matches */
+.we-matches-says { margin: 0 0 var(--s-3); line-height: 1.4; }
+.we-note { text-align: center; padding: var(--s-3) 0 var(--s-4); }
+.we-note p { margin: 0; font-size: var(--fs-14); }
+.we-rows { margin-bottom: var(--s-3); }
+.we-more { margin-bottom: var(--s-3); }
+.we-fill-says { margin: var(--s-1) 0 0; line-height: 1.4; }
+.we-cap { margin: 0 0 var(--s-3); line-height: 1.4; }
