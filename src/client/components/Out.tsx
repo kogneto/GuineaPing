@@ -8,11 +8,11 @@ export function Out({ href, className, children }: { href: string; className?: s
   return (
     <a href={href} target="_blank" rel="noreferrer" className={className}>
       {children}
-      {/* Spaced by a margin, not a space: a space is dropped where the link is laid out as a row. */}
-      <span className="out-arrow" aria-hidden="true">
-        ↗
+      {/* One piece, spaced by a margin: where the link is laid out as a row, a space between pieces would be dropped. */}
+      <span className="out-arrow">
+        <span aria-hidden="true">↗</span>
+        <span className="visually-hidden"> (opens in a new tab)</span>
       </span>
-      <span className="visually-hidden"> (opens in a new tab)</span>
     </a>
   );
 }

@@ -1,8 +1,9 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { ClinicItem, Opening } from "../../shared/api";
 import { dayOf, daysAgo, todayHere } from "../../shared/days";
 import { FOLLOW_UP_LIMITS, OPENING_MARK_LABELS, inOrder, limitedTo, payAmount, timeframeOf, type FollowUpLimit, type LimitCount, type Limited, type OpeningMark, type Timeframe, type Unapplied } from "../../shared/openings";
 import { ago, api } from "../api";
+import { clinicRowId, markChange, offListChange, openingCardId, undoing, type Change, type Undo } from "../changes";
 import { Greeting } from "../components/Greeting";
 import { Illustration } from "../components/Illustration";
 import { Out } from "../components/Out";
@@ -34,8 +35,12 @@ const where = (clinic: ClinicItem) => `${clinic.name} · ${clinic.place}${clinic
  */
 function OpeningCard({ opening, onMark, clinic }: { opening: Opening; onMark: SetAside; clinic?: ClinicItem }) {
   const facts = [opening.when, opening.stay].filter(Boolean);
+  // The Member's own day, and never a day still to come: a phone whose clock runs behind would otherwise say "in 1 day".
+  const today = todayHere();
+  const seen = dayOf(opening.firstSeenAt);
   return (
-    <article className={opening.mark ? "opening aside" : "opening"}>
+    // It can take focus, so that focus has somewhere to go when the card beside it is set aside or this one is put back.
+    <article id={openingCardId(opening.id)} tabIndex={-1} className={opening.mark ? "opening aside" : "opening"}>
       <div className="opening-head">
         {opening.pay ? <p className={opening.pay.length > LONG_PAY ? "pay long" : "pay"}>{opening.pay}</p> : <p className="pay none">No pay given on its list</p>}
         {isNew(opening) && !opening.mark && <span className="new">New</span>}
@@ -45,8 +50,7 @@ function OpeningCard({ opening, onMark, clinic }: { opening: Opening; onMark: Se
       {facts.length > 0 && <p className="facts">{facts.join(" · ")}</p>}
       {opening.who && <p className="facts">{opening.who}</p>}
       <p className="meta">
-        {/* The Member's own day, so an Opening seen this evening is not "in 1 day" by UTC's count. */}
-        First seen {daysAgo(dayOf(opening.firstSeenAt), todayHere())}
+        First seen {daysAgo(seen > today ? today : seen, today)}
         {opening.code && ` · ${opening.code}`}
       </p>
       {opening.mark && (
@@ -229,7 +233,7 @@ function ClinicRow({ clinic, onMark, onPush, onOffList }: { clinic: Limited<Clin
   return (
     <section className={open ? "clinic-row open" : "clinic-row"}>
       <div className="clinic-row-head">
-        <button type="button" className="clinic-row-main" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button type="button" id={clinicRowId(clinic.id)} className="clinic-row-main" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="clinic-row-name">
             {clinic.name} <span className="muted">· {clinic.place}</span>
           </span>
@@ -320,12 +324,26 @@ function ByClinic({ clinics, onMark, onPush, onOffList }: { clinics: Limited<Cli
   );
 }
 
-/** One request that changes something of the Member's: the address it is sent to, and what it says. */
-type Step = [path: string, body: object];
-/** What was just done, said in the bar that offers to undo it, and the requests that would undo it. */
-type Undo = { says: string; steps: Step[] };
 /** How long the offer to undo stays. Nothing is lost when it goes: whatever was set aside can still be shown and put back. */
 const UNDO_MS = 10_000;
+
+/**
+ * When the Member last pressed a mouse button or touched the screen. A change made within a second
+ * of that was made by pointer. Anything else came from the keyboard or a screen reader, and for
+ * those the page moves focus, because the button they were on has just gone: to "Undo" when it is
+ * offered, and to the list again afterwards.
+ */
+let pointerAt = 0;
+if (typeof window !== "undefined") window.addEventListener("pointerdown", () => void (pointerAt = Date.now()), true);
+const byPointer = () => Date.now() - pointerAt < 1000;
+
+/** The card or row after the one the Member is on, or failing that the one before it: where they will be once theirs has gone. */
+function nextPlace(from: Element | null): HTMLElement | null {
+  const own = from?.closest("article.opening, section.clinic-row");
+  const near = own?.nextElementSibling ?? own?.previousElementSibling ?? null;
+  if (!(near instanceof HTMLElement)) return null;
+  return near.matches("section.clinic-row") ? near.querySelector<HTMLElement>("button.clinic-row-main") : near;
+}
 
 export function ClinicsPage() {
   const [view, setView] = useState<View>(rememberedView);
@@ -342,11 +360,24 @@ export function ClinicsPage() {
   const [undo, setUndo] = useState<Undo | null>(null);
   // What a screen reader is told about the last change. The words stay put after the bar has gone.
   const [heard, setHeard] = useState("");
-  // The offer waits while the pointer or the keyboard is on it.
+  // The offer waits while a mouse or the keyboard is on it.
   const [held, setHeld] = useState(false);
+  const undoButton = useRef<HTMLButtonElement>(null);
+  // Where in the list a Member using the keyboard was when "Undo" took their focus, to go back to.
+  const backTo = useRef<HTMLElement | null>(null);
+  // Changes are made one at a time, in the order asked for.
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const alive = useRef(true);
 
   useEffect(() => {
-    api<ClinicItem[]>("/api/clinics").then(setClinics, (e: Error) => setError(e.message));
+    alive.current = true;
+    api<ClinicItem[]>("/api/clinics").then(
+      (list) => void (alive.current && setClinics(list)),
+      (e: Error) => void (alive.current && setError(e.message)),
+    );
+    return () => {
+      alive.current = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -368,46 +399,61 @@ export function ClinicsPage() {
     remember(STARTS_KEY, boxes.from || boxes.to ? `${boxes.from}/${boxes.to}` : null);
   };
   /**
-   * Sends one change, or several in order, then shows the page as the server now has it, whether
-   * or not every step went through. `then` is what to say once it has, and how to undo it.
+   * Makes one change (changes.ts says what each sends), then shows the page as the server now has
+   * it, whether or not every request went through. Changes wait their turn, so two quick taps
+   * can't cross: each is sent, and the page brought up to date, before the next begins. `again`
+   * is the offer to put back up if the requests fail, so an Undo that didn't go through can be
+   * tried again.
    */
-  const change = async (steps: Step[], then: { heard: string; undo?: Undo }) => {
-    setMarkError(null);
-    setUndo(null);
-    setHeld(false);
-    let failed: string | null = null;
-    try {
-      for (const [path, body] of steps) await api(path, "POST", body);
-    } catch (e) {
-      failed = (e as Error).message;
-    }
-    try {
-      setClinics(await api<ClinicItem[]>("/api/clinics"));
-    } catch (e) {
-      failed ??= (e as Error).message;
-    }
-    if (failed) {
-      setMarkError(failed);
-      setHeard("");
-      return;
-    }
-    setHeard(then.heard);
-    setUndo(then.undo ?? null);
+  const send = (change: Change, again?: Undo) => {
+    // Worked out now, while the Member is still on the button they pressed.
+    const moves = !byPointer();
+    const here = moves && change.undo ? nextPlace(document.activeElement) : null;
+    queue.current = queue.current.then(async () => {
+      if (!alive.current) return;
+      setMarkError(null);
+      setUndo(null);
+      setHeld(false);
+      let sent = true;
+      let problem: string | null = null;
+      try {
+        for (const [path, body] of change.steps) await api(path, "POST", body);
+      } catch (e) {
+        sent = false;
+        problem = (e as Error).message;
+      }
+      try {
+        const fresh = await api<ClinicItem[]>("/api/clinics");
+        if (alive.current) setClinics(fresh);
+      } catch (e) {
+        // The change itself was made, so say so, and still offer to undo it.
+        problem ??= `That was saved, but this page could not be brought up to date (${(e as Error).message}). Reload to see it.`;
+      }
+      if (!alive.current) return;
+      const offer = sent ? (change.undo ?? null) : (again ?? null);
+      setMarkError(problem);
+      setHeard(sent ? change.heard : "");
+      setUndo(offer);
+      if (!moves) return;
+      // For the keyboard and for screen readers: the button they pressed has gone, so put them somewhere.
+      backTo.current = offer ? here : null;
+      requestAnimationFrame(() => {
+        if (offer) undoButton.current?.focus();
+        else if (sent && change.lands) document.getElementById(change.lands)?.focus();
+      });
+    });
   };
-  const setAside: SetAside = (opening, mark) => {
-    const step = (to: OpeningMark | null): Step => ["/api/openings/mark", { id: opening.id, mark: to }];
-    // Only an Opening that isn't set aside can be set aside, so putting it back undoes either mark exactly.
-    if (mark) void change([step(mark)], { heard: `${opening.title}: set aside, ${OPENING_MARK_LABELS[mark]}.`, undo: { says: `Set aside: ${OPENING_MARK_LABELS[mark]}.`, steps: [step(null)] } });
-    else void change([step(null)], { heard: `${opening.title}: put back.` });
-  };
-  const setPush = (clinic: ClinicItem, on: boolean) => void change([["/api/clinics/push", { id: clinic.id, on }]], { heard: "" });
-  const setOffList = (clinic: ClinicItem, off: boolean) => {
-    const name = `${clinic.name}, ${clinic.place}`;
-    const step = (to: boolean): Step => ["/api/clinics/off-list", { id: clinic.id, off: to }];
-    // Taking a Clinic off the list turns its Push off for good, so Undo asks for the Push again, after the Clinic is back.
-    const back: Step[] = [step(false), ...(clinic.pushNew ? [["/api/clinics/push", { id: clinic.id, on: true }] as Step] : [])];
-    if (off) void change([step(true)], { heard: `${name}: taken off your list.`, undo: { says: `${name} taken off your list.`, steps: back } });
-    else void change([step(false)], { heard: `${name}: put back on your list.` });
+  const setAside: SetAside = (opening, mark) => send(markChange(opening, mark));
+  const setPush = (clinic: ClinicItem, on: boolean) => send({ steps: [["/api/clinics/push", { id: clinic.id, on }]], heard: "" });
+  const setOffList = (clinic: ClinicItem, off: boolean) => send(offListChange(clinic, off));
+  /** Leaving "Undo" by the keyboard goes back to the list where the Member was, not on to the foot of the page. Escape also puts the offer away. */
+  const leaveUndo = (e: KeyboardEvent) => {
+    if (e.key !== "Tab" && e.key !== "Escape") return;
+    const back = backTo.current?.isConnected ? backTo.current : null;
+    if (e.key === "Escape") setUndo(null);
+    if (!back) return;
+    e.preventDefault();
+    back.focus();
   };
   /** Opens the set-aside Openings at the foot of the list and goes there. */
   const goToAside = () => {
@@ -462,12 +508,12 @@ export function ClinicsPage() {
             {asideCount} set aside
           </button>
         )}
-        <button type="button" className={limitsSet ? "chip filters-chip set" : "chip filters-chip"} aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
+        <button type="button" className={limitsSet ? "chip filters-chip set" : "chip filters-chip"} aria-expanded={filtersOpen} aria-controls={filtersOpen ? "filters" : undefined} onClick={() => setFiltersOpen(!filtersOpen)}>
           {limitsSet ? `Filters · ${limitsSet}` : "Filters"}
         </button>
       </div>
       {filtersOpen && (
-        <div className="filters">
+        <div className="filters" id="filters">
           <div className="views limits" role="group" aria-label="Follow-up visits">
             <span className="views-label">Follow-up visits</span>
             {[null, ...FOLLOW_UP_LIMITS].map((most) => (
@@ -597,9 +643,10 @@ export function ClinicsPage() {
         {heard}
       </p>
       {undo && (
-        <div className="undo-bar" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
+        // Only a mouse resting on the bar holds it: a touch has no "leave" to end the wait.
+        <div className="undo-bar" onPointerEnter={(e) => void (e.pointerType === "mouse" && setHeld(true))} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
           <span>{undo.says}</span>
-          <button type="button" onClick={() => void change(undo.steps, { heard: "Undone." })}>
+          <button type="button" ref={undoButton} onKeyDown={leaveUndo} onClick={() => send(undoing(undo), undo)}>
             Undo
           </button>
         </div>

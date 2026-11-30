@@ -207,7 +207,8 @@ button.link.quiet { color: var(--muted); text-decoration: none; }
 .filters-chip { margin-left: auto; }
 button.chip.filters-chip.set { border-color: var(--accent); color: var(--accent); }
 button.chip.filters-chip[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-button.link.aside-jump { min-height: 36px; font-size: 0.875rem; font-weight: 600; }
+/* Underlined, so it reads as something to tap and not as a caption. */
+button.link.aside-jump { min-height: 36px; font-size: 0.875rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 /* The limits a Member can set, folded away until asked for. */
 .filters { display: grid; gap: 0.75rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.75rem 0.9rem; margin: 0 0 0.75rem; }
 .filters .views { margin: 0; }
