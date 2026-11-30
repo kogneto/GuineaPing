@@ -25,7 +25,7 @@ export async function listClinics(db: D1Database, near: Near | null, memberId: s
   const byClinic = new Map<string, Opening[]>();
   for (const r of (openings?.results ?? []) as Row[]) {
     const list = byClinic.get(r.clinic_id) ?? [];
-    list.push({ id: r.id, title: r.title, pay: r.pay, when: r.when_text, stay: r.stay, who: r.who, code: r.code, url: r.url, firstSeen: r.first_seen_at.slice(0, 10), mark: markOf(r), canMarkStudy: studyAtClinic(r) !== null });
+    list.push({ id: r.id, title: r.title, pay: r.pay, when: r.when_text, stay: r.stay, who: r.who, code: r.code, url: r.url, firstSeen: r.first_seen_at.slice(0, 10), firstSeenAt: r.first_seen_at, mark: markOf(r), canMarkStudy: studyAtClinic(r) !== null });
     byClinic.set(r.clinic_id, list);
   }
   const state = new Map(((sources?.results ?? []) as { source: string; read_at: string | null; refused_at: string | null }[]).map((s) => [s.source, s]));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, daysAgo, daysUntil, isDay, sayDay, todayHere } from "./days";
+import { addDays, dayOf, daysAgo, daysUntil, isDay, sayDay, todayHere } from "./days";
 import { freeOn, normalizePastStudy } from "./waiting";
 
 describe("waiting periods", () => {
@@ -34,6 +34,12 @@ describe("waiting periods", () => {
     // The local day, not the UTC one: late evening stays the same day.
     expect(todayHere(new Date(2026, 10, 22, 23, 30))).toBe("2026-11-22");
     expect(todayHere(new Date(2026, 0, 5, 0, 10))).toBe("2026-01-05");
+  });
+
+  it("gives the day it was here at a moment, whatever day it was in UTC", () => {
+    // Both ends of one day where this runs. West or east of Greenwich, one of them is another day in UTC.
+    expect(dayOf(new Date(2026, 10, 24, 0, 30).toISOString())).toBe("2026-11-24");
+    expect(dayOf(new Date(2026, 10, 24, 23, 30).toISOString())).toBe("2026-11-24");
   });
 
   it("knows a real day from something that only looks like one", () => {

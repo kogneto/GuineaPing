@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { MARKS, MAX_NOTE_CHARS, type AlertItem, type Mark } from "../../shared/api";
+import { isDay, sayDay } from "../../shared/days";
 import { MARK_LABELS, agesText, criteriaSections, kindsText, locationsText, phaseText, sexText, statusText, type CriteriaSection } from "../../shared/plain";
 import { ago, api } from "../api";
 import { alertsChanged } from "../unread";
@@ -30,7 +31,7 @@ export function AlertPage({ id }: { id: string }) {
     ["Where", locationsText(t.locations, 8)],
     ["Conditions", t.conditions.join(", ") || null],
     ["Run by", t.sponsor || null],
-    ["First posted", t.firstPosted],
+    ["First posted", isDay(t.firstPosted) ? sayDay(t.firstPosted) : t.firstPosted],
   ];
 
   return (
