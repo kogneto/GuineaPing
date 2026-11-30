@@ -116,16 +116,20 @@ export function useOpeningActions(): OpeningActions {
       for (const url of [...writes.flatMap((w) => w.urls), ...awaiting]) stale.add(url);
       return queued(async () => {
         let failure: { at: number; reason: string } | null = null;
-        for (const [at, step] of steps.entries()) {
-          try {
-            await api(step[0], "POST", step[1]);
-          } catch (e) {
-            failure = { at, reason: failureReason(e) };
-            break;
+        try {
+          for (const [at, step] of steps.entries()) {
+            try {
+              await api(step[0], "POST", step[1]);
+            } catch (e) {
+              failure = { at, reason: failureReason(e) };
+              break;
+            }
           }
+          if (failure) writes.slice(failure.at).reverse().forEach((w) => w.back());
+        } finally {
+          // Whatever happened, this change is no longer waiting: the lists must still be read again for the rest of the visit.
+          unsettled--;
         }
-        if (failure) writes.slice(failure.at).reverse().forEach((w) => w.back());
-        unsettled--;
         if (unsettled === 0) {
           const urls = [...stale];
           stale.clear();
