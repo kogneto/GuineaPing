@@ -11,7 +11,7 @@ A person in the group, allowed in by email address. Every person who uses Guinea
 _Avoid_: User, subscriber, account, patient
 
 **Profile**:
-A few facts a Member gives about themselves: the year they were born, their sex, a ZIP code and how far they would travel, their conditions, whether they would join as a healthy volunteer, their height and weight, whether they use nicotine, and the day of their last blood or plasma donation. Every fact is optional. Only that Member sees it. It fills in a new Watch for them (a Watch started from a Clinic takes only age, sex and conditions from it), is where "near you" is measured from when a Watch has no ZIP code, and supplies the facts shown at Points to check. BMI is worked out from height and weight, never given. A donation is a fact here, not a Past study, and has no Waiting period.
+A few facts a Member gives about themselves: the year they were born, their sex, a ZIP code and how far they would travel, their conditions, whether they would join as a healthy volunteer, their height and weight, whether they use nicotine, and the day of their last blood or plasma donation. Every fact is optional. Only that Member sees it. It fills in a new Watch for them (a Watch started from a Clinic takes only age, sex and conditions from it), is where "near you" is measured from when a Watch has no ZIP code, says how near a new site must be when a Watch looks any distance, and supplies the facts shown at Points to check. BMI is worked out from height and weight, never given. A donation is a fact here, not a Past study, and has no Waiting period.
 _Avoid_: Account, settings (You is a screen; the Profile is one of the things reached from it), preferences
 
 **Past study**:
@@ -79,7 +79,7 @@ One notice to one Member about one Trial: a New trial, naming every Watch they f
 _Avoid_: Ping, notification, message
 
 **Update**:
-News about a Trial a Member already has an Alert for: it has started recruiting, or added a site within the distance of a Watch of theirs that found it. A Watch with no ZIP code is measured from the Member's Profile instead, as it is for a new Alert; a Watch with one is never measured from the Profile. A Watch that looks any distance sets no distance for a new site to be within, so the distance in the Member's Profile decides that, from the Profile's ZIP code. The Alert turns unread and says what changed; it is still the one Alert for that Trial. Alerts marked "Not for me" get no Updates.
+News about a Trial a Member already has an Alert for: it has started recruiting, or added a site within the distance of a Watch of theirs that found it. A Watch with no ZIP code is measured from the Member's Profile instead, as it is for a new Alert; a Watch with one measures the nearest site from its own ZIP code, not the Profile's. A Watch that looks any distance sets no distance for a new site to be within, so for that one question the distance in the Member's Profile decides, from the Profile's ZIP code. The Alert turns unread and says what changed; it is still the one Alert for that Trial. Alerts marked "Not for me" get no Updates.
 _Avoid_: Change alert, second Alert, re-alert
 
 **Push**:
