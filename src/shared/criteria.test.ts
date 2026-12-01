@@ -82,8 +82,13 @@ describe("how far a Watch can look", () => {
     expect(formError({ ...anyDistance, clinics: ["celerion-lincoln"] })).toBeNull();
     expect(formError({ ...anyDistance, miles: 2500 })).toBeNull();
   });
-  it("leaves the distance out of it while no ZIP code is typed", () => {
-    expect(formError({ ...newForm(), miles: null })).toBe(NEEDS_NARROWING);
+  it("says so on the form even before a ZIP code is typed, so the Member is not sent to add one and then refused again", () => {
+    expect(formError({ ...newForm(), miles: null })).toBe(ANY_DISTANCE_NEEDS_MORE);
+    expect(formError({ ...newForm(), miles: null, healthy: false })).toBe(ANY_DISTANCE_NEEDS_MORE);
+    // The usual form, at 50 miles, is still told the usual thing.
+    expect(formError(newForm())).toBe(NEEDS_NARROWING);
+    // With no ZIP code, any distance asks for nothing: a condition is enough, and no place is sent.
+    expect(formError({ ...newForm(), conditions: "asthma", miles: null })).toBeNull();
     expect(criteriaOf({ ...newForm(), conditions: "asthma", miles: null }).near).toBeNull();
   });
 });

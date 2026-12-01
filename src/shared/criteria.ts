@@ -257,10 +257,20 @@ export function criteriaOf(form: CriteriaForm): CriteriaInput {
   };
 }
 
+/**
+ * What a form that narrows nothing is told; null when something narrows it. A half-typed ZIP code or
+ * age is not this function's business. A form set to any distance is told what that needs even before
+ * a ZIP code is typed: "healthy volunteers with a ZIP code" would only earn a second refusal.
+ */
+export function formNeeds(form: CriteriaForm): string | null {
+  const needs = stillNeeds(criteriaOf(form));
+  return needs && form.miles === null ? ANY_DISTANCE_NEEDS_MORE : needs;
+}
+
 /** What stops the form being saved, in words for the Member; null when nothing does. */
 export function formError(form: CriteriaForm): string | null {
   const criteria = criteriaOf(form);
   if (form.zip.trim() && !criteria.near) return BAD_ZIP;
   if (form.age.trim() && criteria.age === null) return BAD_AGE;
-  return stillNeeds(criteria);
+  return formNeeds(form);
 }

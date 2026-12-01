@@ -45,6 +45,8 @@ describe("what stops a save", () => {
   it("puts what any distance needs under Within, where the choice was made", () => {
     expect(formProblem("Mine", { ...newForm(), zip: "68508", miles: null })).toEqual({ field: "miles", message: ANY_DISTANCE_NEEDS_MORE });
     expect(formProblem("Mine", { ...typing, zip: "68508", miles: null })).toBeNull();
+    // Chosen before any ZIP code is typed: the same line, in the same place.
+    expect(formProblem("Mine", { ...newForm(), miles: null })).toEqual({ field: "miles", message: ANY_DISTANCE_NEEDS_MORE });
   });
 
   it("is null when nothing stops it", () => {
@@ -141,5 +143,10 @@ describe("the Recent matches sheet with nothing to ask about", () => {
   });
   it("does not ask for a ZIP code from a form that has one and looks any distance", () => {
     expect(nothingToAsk({ ...newForm(), zip: "68508", miles: null })).toBe("With any distance, a Watch needs a condition, a keyword or a Clinic.");
+    expect(nothingToAsk({ ...newForm(), miles: null })).toBe("With any distance, a Watch needs a condition, a keyword or a Clinic.");
+  });
+  it("is not thrown off by a half-typed age or ZIP code", () => {
+    expect(nothingToAsk({ ...newForm(), zip: "68508", miles: null, age: "3x" })).toBe("With any distance, a Watch needs a condition, a keyword or a Clinic.");
+    expect(nothingToAsk({ ...newForm(), zip: "685", age: "3x" })).toBe("Add a ZIP code, pick a Clinic, or type a condition or keyword, to see what it finds.");
   });
 });

@@ -300,7 +300,12 @@ describe("Where", () => {
     // Posted long ago and far away: the wider Watch matches it from the moment it is saved.
     catalog[cond] = [study("NCT96000002", "Was too far before", "2021-09-09")];
     longPosted = ["NCT96000002"];
+    const before = asked.length;
     expect((await mum(`/api/watches/${made.json.id}`, "PUT", near(cond, null))).status).toBe(200);
+    // What was recorded came from asking with the new criteria: any distance, so no distance at all.
+    const sinceThePut = asked.slice(before).filter((a) => a.cond.includes(cond));
+    expect(sinceThePut.length).toBeGreaterThan(0);
+    expect(sinceThePut.every((a) => a.geo === null)).toBe(true);
     expect((await check()).alertsCreated).toBe(0);
     expect(await alertsOf(mum)).toEqual([]);
     // A Trial that turns up afterwards is still new.

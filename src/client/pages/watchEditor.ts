@@ -1,6 +1,6 @@
 /** Pure rules of the Watch editor: where a problem is drawn, what a fill would overwrite, what the buttons say. */
 import type { Profile, Trial } from "../../shared/api";
-import { ANY_DISTANCE_NEEDS_MORE, BAD_AGE, BAD_DISTANCE, BAD_ZIP, NEEDS_NARROWING, formError, newForm, type CriteriaForm } from "../../shared/criteria";
+import { ANY_DISTANCE_NEEDS_MORE, BAD_AGE, BAD_DISTANCE, BAD_ZIP, NEEDS_NARROWING, formError, formNeeds, newForm, type CriteriaForm } from "../../shared/criteria";
 
 /** The fields a problem can be drawn under. */
 export type EditorField = "name" | "conditions" | "zip" | "miles" | "age" | "clinics";
@@ -53,11 +53,12 @@ export function privateSays({ editing, wasPrivate, isPrivate }: { editing: boole
 }
 
 /**
- * What the Recent matches sheet says while there is nothing to ask ClinicalTrials.gov about. A form that
- * looks any distance from a ZIP code is told what that needs, since "Add a ZIP code" would be wrong for it.
+ * What the Recent matches sheet says while there is nothing to ask ClinicalTrials.gov about. A form set to
+ * any distance is told what that needs, since "Add a ZIP code" would be wrong for it. It asks what the form
+ * needs, not what stops a save: a half-typed age must not hide the answer.
  */
 export function nothingToAsk(form: CriteriaForm): string {
-  return formError(form) === ANY_DISTANCE_NEEDS_MORE ? `${ANY_DISTANCE_NEEDS_MORE}.` : "Add a ZIP code, pick a Clinic, or type a condition or keyword, to see what it finds.";
+  return formNeeds(form) === ANY_DISTANCE_NEEDS_MORE ? `${ANY_DISTANCE_NEEDS_MORE}.` : "Add a ZIP code, pick a Clinic, or type a condition or keyword, to see what it finds.";
 }
 
 /** The server lists at most this many recent matches (a page of 50), so a list this long may have been cut short. */
