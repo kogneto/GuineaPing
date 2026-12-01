@@ -2,11 +2,10 @@
 import type { AlertItem, AlertListItem, Mark, Trial } from "../../shared/api";
 import { isDay, sayDay } from "../../shared/days";
 import { MARK_LABELS, agesText, kindsText, phaseText, sexText, statusText } from "../../shared/plain";
+import { milesWords } from "../components/rowFacts";
 
 /** A site as the page names it: ClinicalTrials.gov's "Dallas, Texas, United States" is "Dallas, Texas" for a Member in the United States. */
 export const siteName = (site: string): string => site.replace(/, United States$/, "");
-
-const milesSays = (miles: number): string => (miles < 1 ? "under 1 mile" : miles === 1 ? "1 mile" : `${miles} miles`);
 
 function listSites(sites: string[], shown: number): string {
   return sites.slice(0, shown).join("; ") + (sites.length > shown ? ` and ${sites.length - shown} more` : "");
@@ -19,7 +18,7 @@ export function nearestSays(trial: Pick<Trial, "locations"> & { nearest?: Trial[
   const { place, miles } = trial.nearest;
   const at = sites.indexOf(place);
   const others = at < 0 ? sites : sites.filter((_, i) => i !== at);
-  return `Nearest site: ${place}, ${milesSays(miles)}.${others.length ? ` Also ${listSites(others, 2)}.` : ""}`;
+  return `Nearest site: ${place}, ${milesWords(miles)}.${others.length ? ` Also ${listSites(others, 2)}.` : ""}`;
 }
 
 /** "Recruiting now · Phase 1 (…) · Tests a drug · Ages 18–55 · Healthy volunteers welcome": the phase in full. */

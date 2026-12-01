@@ -292,9 +292,8 @@ function arriveOnScreen() {
   const started = performance.now();
   const step = () => {
     if (announceToken !== token) return;
-    const h1 = document.querySelector<HTMLElement>("main h1");
+    const h1 = mainHeading();
     if (h1) {
-      if (!h1.hasAttribute("tabindex")) h1.setAttribute("tabindex", "-1");
       const at = document.activeElement;
       // Not while the Member is on a toast's Undo or inside an open dialog: that is where they were just put.
       const holdsFocus = at instanceof Element && !!at.closest("[data-toast], .toast, [role=dialog]");
@@ -330,11 +329,7 @@ export function useScreen(title: string | null) {
     liveRegion().textContent = title;
     const at = document.activeElement;
     const lost = !at || at === document.body || !at.isConnected;
-    const h1 = document.querySelector<HTMLElement>("main h1");
-    if (lost && h1) {
-      if (!h1.hasAttribute("tabindex")) h1.setAttribute("tabindex", "-1");
-      h1.focus({ preventScroll: true });
-    }
+    if (lost) mainHeading()?.focus({ preventScroll: true });
   }, [title, path]);
 }
 
@@ -370,4 +365,11 @@ export function Link({
       {children}
     </a>
   );
+}
+
+/** The screen's heading, made able to take focus (it is not a control, so a script must be allowed to put focus there). Null while a screen has none. */
+export function mainHeading(): HTMLElement | null {
+  const h1 = document.querySelector<HTMLElement>("main h1");
+  if (h1 && !h1.hasAttribute("tabindex")) h1.setAttribute("tabindex", "-1");
+  return h1;
 }

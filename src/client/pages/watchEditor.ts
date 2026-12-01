@@ -69,7 +69,9 @@ export function matchButton(state: PreviewState): string {
 export function moreSet(form: CriteriaForm): number {
   const blank = newForm(null);
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-  return [form.phases, form.kinds, form.statuses, form.age.trim(), form.sex].filter((v, i) => !same(v, [blank.phases, blank.kinds, blank.statuses, blank.age, blank.sex][i])).length;
+  const groups = ["phases", "kinds", "statuses", "age", "sex"] as const;
+  const held = (f: CriteriaForm, group: (typeof groups)[number]) => (group === "age" ? f.age.trim() : f[group]);
+  return groups.filter((group) => !same(held(form, group), held(blank, group))).length;
 }
 
 /** Whether a Profile has anything the form can be filled from: a ZIP code, a birth year, a sex or a condition. */

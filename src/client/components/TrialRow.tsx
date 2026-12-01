@@ -5,8 +5,6 @@ import { Link } from "../router";
 import { rowFacts } from "./rowFacts";
 import "./trial-row.css";
 
-export { rowFacts };
-
 export type TrialRowProps = {
   trial: Trial;
   /** Where the row goes inside the app: an Alert's page. Exactly one of `to` and `href` is given. */

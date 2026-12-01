@@ -5,8 +5,7 @@ import { dropCached } from "../cache";
 import { failureReason } from "../changes";
 import { StatusLine } from "./StatusLine";
 import { useToast } from "./Toast";
-
-const isLocal = typeof location !== "undefined" && location.hostname === "localhost";
+import { isLocal } from "../local";
 
 /** What the shell knows about the hourly Check, for any page that wants to say it. `refresh` asks again. */
 export const StatusContext = createContext<{ status: CheckStatus | null; refresh: () => Promise<void> }>({ status: null, refresh: async () => {} });

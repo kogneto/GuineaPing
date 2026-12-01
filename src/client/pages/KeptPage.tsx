@@ -73,7 +73,7 @@ function Kept({ list }: { list: KeptList }) {
     return (
       <>
         <Empty title="Nothing kept yet" action={<Link to="/" className="btn">See Openings</Link>}>
-          Tap the star on an Opening to keep it here.
+          Tap Keep on an Opening to see it here.
         </Empty>
         <Foot list={list} />
       </>

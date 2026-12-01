@@ -25,11 +25,11 @@ import {
   showFrom,
   showingSays,
   sourceSays,
-  updateSays,
   withNoteRead,
   type Show,
 } from "./alertsView";
 import "./alerts.css";
+import { updateSays } from "./alertSays";
 
 /** Gives focus to an element that may not be drawn yet, for a few frames. */
 function focusSoon(id: string, tries = 10) {

@@ -5,9 +5,9 @@ import { startDay, startsWithin, timeframeOf, type Timeframe } from "../../share
 import { DEFAULT_WAIT_DAYS, freeOn, type PastStudy } from "../../shared/waiting";
 import { UNAPPLIED_SAYS, type DateBoxes } from "../limits";
 
-/** The old page's words that say this is the Member's own reminder. Shown with a Past study, where the date it is about is. */
+/** Says this is the Member's own reminder and that each study sets its own rule. Shown with a Past study, where the date it is about is. */
 export const CAVEAT = "This is your own reminder, worked out from the dates you gave. Each study sets its own rule, and some ask for longer, so ask the clinic before you book a screening.";
-/** What a waiting period is, in the old page's words. It is the one place the clinics' word "washout" is said. */
+/** What a waiting period is. It is the one place the clinics' word "washout" is said. */
 export const EXPLAINER = "Clinics ask you to wait between studies, often 30 days (they call it a washout). Write down a study you've done and GuineaPing works out when the wait ends. Only you see this.";
 
 /** What a Past study is called when its label is empty. */
@@ -45,7 +45,7 @@ export const newestEnded = (studies: PastStudy[]): PastStudy[] => [...studies].s
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
-/** A Past study's first line, in the old page's words. */
+/** A Past study's first line: the day it ended, the last dose when one is given, and how long the wait is. */
 export const studyFacts = (s: Pick<PastStudy, "endedOn" | "lastDoseOn" | "waitDays">): string =>
   `Ended ${sayDay(s.endedOn)}${s.lastDoseOn ? ` · Last dose ${sayDay(s.lastDoseOn)}` : ""} · Wait ${plural(s.waitDays, "day", "days")}`;
 
