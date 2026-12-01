@@ -59,3 +59,6 @@ export function findOpening(ref: string, clinics: ClinicItem[] | null, kept: Kep
   if (!keptEntry) return null;
   return { opening: keptEntry, clinic: keptEntry.clinic, clinicItem: clinics?.find((c) => c.id === keptEntry.clinic.id) ?? null, goneAt: keptEntry.goneAt, change: keptEntry.change };
 }
+
+/** The line under the Push switch after it could not be changed. The Toast says why; this stays once the Toast has gone. */
+export const pushFailedSays = (on: boolean): string => `Couldn't turn the Push ${on ? "on" : "off"}. Try the switch again.`;

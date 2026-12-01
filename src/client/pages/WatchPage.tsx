@@ -135,13 +135,13 @@ function WatchBody({ watch }: { watch: Watch }) {
   const follow = useFollow();
   return (
     <>
+      <SwitchRow label="Follow this Watch" checked={watch.following} onChange={(on) => void follow(watch, on)} />
       {watch.private && (
         <p className="wp-private">
           <span className="wp-tag">Private</span> {PRIVATE_SAYS}
         </p>
       )}
       {watch.failing && <StatusLine tone="warn">{failingSays(watch.isOwner)}</StatusLine>}
-      <SwitchRow label="Follow this Watch" checked={watch.following} onChange={(on) => void follow(watch, on)} />
       <Looks watch={watch} />
       <Recent id={watch.id} />
     </>

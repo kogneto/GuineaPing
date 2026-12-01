@@ -408,3 +408,40 @@ seen), `POST /api/openings/keep`, `kept` on each Opening in `/api/clinics`, `GET
 `POST /api/openings/seen`, the star column on `OpeningRow`, "Keep"/"Kept" on the Opening page's bar,
 `/kept` with its Changed group for Openings, `/aside` as a screen. Trials are not in Kept tonight.
 The stored label "Interested" on Alerts is not renamed tonight.
+
+## What was built differently
+
+A review on 30 November 2026 compared the build with this file. The lines above are left as they
+were written. Where the build differs, this section says what was built and why.
+
+Recorded when it was built:
+
+- **`goBack`.** This file says: "history.back() when this session came here from inside the app;
+  otherwise navigate(fallback, { replace: true })". Built, in the words of the comment on `goBack`
+  in `src/client/router.tsx`: history.back() when this entry was pushed from the place the control
+  names (its own query and scroll come back); a push to the fallback when the app has entries
+  behind but they lead elsewhere; a replace on a cold open.
+
+Decided in the review (each can be reversed):
+
+- **The waiting period on an Opening's page.** This file says: "Your waiting period runs until
+  December 18, 2026." Built: "By your own dates, your waiting period runs until December 18,
+  2026." Kept as built: this page has no room for the line that says the date is the Member's own
+  reminder, so the sentence says it. `openingSays.test.ts` holds the words.
+- **The line about this browser on the Clinics screen.** This file says: "Turn on Pushes for this
+  phone ›". Built: "Turn on Pushes for this device ›", and a line for each other state ("Add
+  GuineaPing to your Home Screen to get Pushes ›", "This browser can't get Pushes.", "This device
+  blocks Pushes. See Pushes ›"), each a link to `/devices`. Kept as built: Device is the
+  glossary's word, the line also shows on a computer, and `direction.md` asks for the other
+  states.
+
+- **Kept's empty state.** `direction.md` has "Nothing kept yet. Tap the star on an Opening." Built
+  at first with "Tap the star on an Opening to keep it here."; the review changed it to "Tap Keep
+  on an Opening to see it here." The glossary lists "star" among the words to avoid for Keep, and
+  Keep is the word beside the star on a row and on an Opening's page.
+
+Changed in the review to match this file:
+
+- **A failed Push switch on an Opening's page** now also says so in a line under the row
+  ("Couldn't turn the Push on. Try the switch again."), as this file asks. The Toast still says
+  why. The line goes at the next press and when the page moves to another Opening.

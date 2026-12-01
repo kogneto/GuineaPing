@@ -9,11 +9,12 @@ import { getCached, useData } from "../cache";
 import { changeSays } from "../changes";
 import { isNew, whereSays } from "../components/OpeningRow";
 import { Out } from "../components/Out";
-import { ActionBar, Async, Empty, SwitchRow, TopBar } from "../kit";
+import { ActionBar, Async, Empty, StatusLine, SwitchRow, TopBar } from "../kit";
 import { goBack, Link, navigate, useScreen } from "../router";
 import { dropFromWalk, nextAfter, restoreInWalk, readWalk, walkOf } from "../walk";
 import "./opening.css";
-import { findOpening, firstSeenSays, goneSays, MARK_MEANS, setAsideRefs, waitingLine, type View } from "./openingSays";
+import { findOpening, firstSeenSays, goneSays, MARK_MEANS, pushFailedSays, setAsideRefs, waitingLine, type View } from "./openingSays";
+import { KeepStar } from "../components/KeepStar";
 
 // ---- The screen ----
 
@@ -80,12 +81,6 @@ function OpeningScreen({ openingRef: ref }: { openingRef: string }) {
   );
 }
 
-const Star = ({ filled }: { filled: boolean }) => (
-  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-    <polygon points="12,2.8 14.9,8.9 21.6,9.7 16.7,14.3 18,21 12,17.7 6,21 7.3,14.3 2.4,9.7 9.1,8.9" />
-  </svg>
-);
-
 const Arrow = ({ up }: { up: boolean }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
     <path d={up ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} />
@@ -101,6 +96,10 @@ function OpeningBody({ view, which, told, studies }: { view: View; which: string
   const { opening, clinic, clinicItem, goneAt } = view;
   const actions = useOpeningActions();
   const [pushBusy, setPushBusy] = useState(false);
+  // Previous and next keep this component and change the Opening, so a failure is kept with the Opening it was said for:
+  // it shows only there, also when the answer comes after the Member has moved on, and it goes when they move.
+  const [pushFailed, setPushFailed] = useState<{ which: string; says: string } | null>(null);
+  useEffect(() => setPushFailed(null), [which]);
   const today = todayHere();
   const walk = walkOf(which);
   const at = walk ? walk.refs.indexOf(which) : -1;
@@ -155,8 +154,10 @@ function OpeningBody({ view, which, told, studies }: { view: View; which: string
 
   const push = async (on: boolean) => {
     setPushBusy(true);
+    setPushFailed(null);
     try {
-      await actions.push(clinic, on);
+      // The Toast says it and why. The line under the switch stays after the Toast has gone; it is not announced a second time.
+      if (!(await actions.push(clinic, on))) setPushFailed({ which, says: pushFailedSays(on) });
     } finally {
       setPushBusy(false);
     }
@@ -244,6 +245,7 @@ function OpeningBody({ view, which, told, studies }: { view: View; which: string
             busy={pushBusy}
             onChange={(on) => void push(on)}
           />
+          {pushFailed?.which === which && <StatusLine tone="warn">{pushFailed.says}</StatusLine>}
         </div>
       )}
       {!gone && clinicItem?.offList && (
@@ -284,7 +286,7 @@ function OpeningBody({ view, which, told, studies }: { view: View; which: string
           </button>
         ) : (
           <button type="button" className="btn quiet opening-keep" aria-pressed={opening.kept} onClick={() => void actions.keep(opening, !opening.kept)}>
-            <Star filled={opening.kept} />
+            <KeepStar filled={opening.kept} size={20} />
             {opening.kept ? "Kept" : "Keep"}
             <span className="visually-hidden"> {opening.title}</span>
           </button>

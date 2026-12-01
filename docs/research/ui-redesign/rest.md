@@ -290,3 +290,76 @@ Files: `src/client/pages/WatchesPage.tsx`, `watches.css` (prefix `wl-`); `src/cl
   words and then goes to `/watches`.
 - `useLeaveGuard` while the form differs from how it opened; saving or deleting leaves without
   asking.
+
+## What was built differently
+
+A review on 30 November 2026 compared the build with this file. The lines above are left as they
+were written. Where the build differs, this section says what was built and why.
+
+Recorded when it was built:
+
+- **The order of an Alert row's facts.** This file puts "4 points to check" after the short
+  facts. Built: the points come straight after the status. The comment in
+  `src/client/components/rowFacts.ts` says why: "The points come early so a line cut short loses
+  the least important facts."
+- **Which Push state holds first.** This file's table has no-key first. Built: the Home Screen
+  steps, then an unsupported browser, then no key. The comment on `pushStateOf` in
+  `src/client/pushState.ts` says why: it is the old Devices page's order.
+- **Following a Watch that has gone.** Not in this file. Commit `ca4b261` added it: when the server
+  answers a follow with 404, the list and the Watch are read again, so the gone Watch's row
+  leaves.
+
+Decided in the review (each can be reversed):
+
+- **An Alert row's facts take up to two lines**, not "one line with an ellipsis". Kept as built:
+  at phone width one line cuts off most of the facts.
+- **"Save note" shows only while the note differs from what is saved**, and the row then says "Not
+  saved". Kept as built: the button is there only when it would do something.
+- **The line "The study team decides who can join. …" is at the foot of an Alert's page**, not
+  inside "Entry criteria". Kept as built: Entry criteria is folded away, and this line has to stay
+  on screen.
+- **Profile.** "Every field through `Field`" holds for every field with a hint or a problem. The
+  healthy-volunteer tick is a plain check row (it has neither), and Height is one `Field` around
+  two boxes that share one problem. Kept as built.
+- **Waiting period.** The Tip jar stays at the foot of this screen when there are Past studies, as
+  item 39 of `inventory/profile.md` lists. The line near the top of this file, "the Tip jar (it
+  stays at the foot of Openings)", is about the Openings Tip jar not moving; it does not take this
+  one away. The line with the days left under the period is from the inventory too.
+- **A blocked browser that is not a Home Screen app** is told the route: "To change it, tap the
+  icon to the left of the web address, open Permissions or Site settings, and set Notifications to
+  Allow." This is adapted from the old page's sentence for a question the browser never showed
+  ("tap the icon to the left of the web address, open Permissions or Site settings, set
+  Notifications to Allow, then tap the button again"), not its "denied" sentence. Kept as built:
+  it says where to go.
+- **New Watch.** Under the fill line: "A Watch that is not Private shows what it looks for to every
+  Member." Not in this file. Kept as built: the fill copies facts from the Profile, which only the
+  Member sees, into a Watch that others can read.
+- **"50 or more match now"** on the editor's button, and under a full list "These are the 50
+  newest. There may be more. Narrow the Watch to see fewer." Not in this file. Kept as built: the
+  server gives at most 50, so a plain count would claim more than is known.
+- **The Follow switch on the Watches list** drops a second press while the first is being saved
+  and says "Still saving the last change to <name>." Not in this file. Kept as built: two changes
+  on their way at once could leave the switch showing the wrong state.
+- **Watch editor, for a Member who is not the Watch's Owner:** "Only the Watch's Owner can change
+  it." Not in this file. Kept as built: it says before a save what the server would say after it.
+
+Changed in the review to match this file:
+
+- **A Watch's page** now has the Follow switch first, then the Private line, then the sentence
+  about a Watch that is failing. It was built with the switch last.
+
+## Left out of direction.md so far
+
+`direction.md` asks for these. Neither `tonight.md` nor this file built them, and until this
+review nothing said so. They are left out for now, not decided against.
+
+- The dot on You when a Clinic Push is on and no Device can get it (`direction.md`, section 2).
+- The Push row on the Openings home (section 3.1).
+- "Not for me" on the Toast after "Not this time" (section 5).
+- One shared Push state, `usePushState`, read by every switch row (section 5). Built instead:
+  `pushStateOf` for the Pushes screen, and the line on the Clinics screen.
+- Paging 25 at a time on a Clinic's page and on Set aside, and "· N left" on Kept's "Show more"
+  (line 87).
+- On Set aside: the label "Kept, and set aside", and a group line that names the Clinic (lines 179
+  and 185).
+- The count in Kept's foot link, "Set aside · 0 ›" (line 155).

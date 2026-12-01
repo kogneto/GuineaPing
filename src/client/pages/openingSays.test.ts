@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { openingRef } from "../../shared/deal";
-import { findOpening, firstSeenSays, goneSays, sayDayShort, setAsideRefs, waitingLine } from "./openingSays";
+import { findOpening, firstSeenSays, goneSays, sayDayShort, pushFailedSays, setAsideRefs, waitingLine } from "./openingSays";
 
 describe("sayDayShort", () => {
   it("leaves the year out for this year only", () => {
@@ -57,4 +57,11 @@ describe("findOpening", () => {
     expect(view?.change).toEqual({ kind: "gone", goneAt: "2026-11-28T01:00:00.000Z" });
   });
   it("finds nothing for another ref", () => expect(findOpening("nope", [clinic] as never, kept as never)).toBeNull());
+});
+
+describe("the line under a Push switch that could not be changed", () => {
+  it("says which way it was going and what to do", () => {
+    expect(pushFailedSays(true)).toBe("Couldn't turn the Push on. Try the switch again.");
+    expect(pushFailedSays(false)).toBe("Couldn't turn the Push off. Try the switch again.");
+  });
 });
