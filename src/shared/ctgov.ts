@@ -125,7 +125,8 @@ export function buildParams(criteria: Criteria, since: string, by: Since = "post
   if (cond) params["query.cond"] = cond;
   const term = anyOf(criteria.terms);
   if (term) params["query.term"] = term;
-  if (criteria.near) params["filter.geo"] = `distance(${criteria.near.lat},${criteria.near.lon},${criteria.near.miles}mi)`;
+  // A ZIP code with any distance leaves no Trial out: it is only where "nearest site" is measured from.
+  if (criteria.near && criteria.near.miles !== null) params["filter.geo"] = `distance(${criteria.near.lat},${criteria.near.lon},${criteria.near.miles}mi)`;
   return params;
 }
 

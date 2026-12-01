@@ -4,7 +4,7 @@
  * read in plain words, and how the editor's text fields become Search criteria and back.
  * Turning a ZIP code into a point needs the database, so that stays in the Worker.
  */
-import { DISTANCES, KINDS, PHASES, SEXES, STATUSES, type Criteria, type CriteriaInput, type Kind, type Phase, type Profile, type Sex, type Status } from "./api";
+import { KINDS, PHASES, SEXES, STATUSES, WATCH_DISTANCES, type Criteria, type CriteriaInput, type Kind, type Phase, type Profile, type Sex, type Status } from "./api";
 import { clinicById, clinicLabel, MAX_WATCH_CLINICS } from "./clinics";
 import { PHASE_LABELS, STATUS_LABELS, kindLabel, kindsAsked } from "./plain";
 
@@ -12,6 +12,9 @@ const DEFAULT_MILES = 50;
 const MAX_AGE = 120;
 
 export const NEEDS_NARROWING = "A Watch needs a condition, a keyword or a Clinic, or healthy volunteers with a ZIP code";
+/** Said in place of NEEDS_NARROWING when the Watch looks any distance, where "with a ZIP code" would send the Member the wrong way. */
+export const ANY_DISTANCE_NEEDS_MORE = "With any distance, a Watch needs a condition, a keyword or a Clinic";
+export const BAD_DISTANCE = "Pick one of the distances offered";
 export const BAD_ZIP = "Enter a 5-digit US ZIP code, or leave it empty for anywhere";
 export const BAD_AGE = `Enter an age in whole years, 0 to ${MAX_AGE}, or leave it empty`;
 
@@ -44,11 +47,17 @@ export function sameCriteria(a: Criteria, b: Criteria): boolean {
 /**
  * Something has to narrow the search. Words do; so does a Clinic; so does "healthy volunteers
  * near here", which is what a volunteer with no condition wants. Healthy volunteers anywhere
- * would be every such Trial.
+ * would be every such Trial, and a ZIP code with any distance is anywhere.
  */
 export function narrows(c: Pick<CriteriaInput, "conditions" | "terms" | "clinics" | "healthy" | "near">): boolean {
   const hasWords = c.conditions.some((t) => cleanTerm(t)) || c.terms.some((t) => cleanTerm(t));
-  return hasWords || c.clinics.length > 0 || (c.healthy && !!c.near);
+  return hasWords || c.clinics.length > 0 || (c.healthy && !!c.near && c.near.miles !== null);
+}
+
+/** What Search criteria that narrow nothing are told; null when something narrows them. */
+function stillNeeds(c: Pick<CriteriaInput, "conditions" | "terms" | "clinics" | "healthy" | "near">): string | null {
+  if (narrows(c)) return null;
+  return c.near && c.near.miles === null ? ANY_DISTANCE_NEEDS_MORE : NEEDS_NARROWING;
 }
 
 const isZip = (zip: string) => /^\d{5}$/.test(zip);
@@ -85,8 +94,9 @@ export function normalizeCriteria(input: unknown): CriteriaInput | { error: stri
     const n = raw.near as { zip?: unknown; miles?: unknown };
     const zip = typeof n.zip === "string" ? n.zip.trim() : "";
     if (!isZip(zip)) return { error: BAD_ZIP };
-    if (!(DISTANCES as readonly number[]).includes(n.miles as number)) return { error: "Pick one of the distances offered" };
-    near = { zip, miles: n.miles as number };
+    // Null is "Any distance". A distance left out is still refused, so nothing asks for anywhere by leaving it off.
+    if (n.miles !== null && !(WATCH_DISTANCES as readonly unknown[]).includes(n.miles)) return { error: BAD_DISTANCE };
+    near = { zip, miles: n.miles as number | null };
   }
   let age: number | null = null;
   if (raw.age != null && raw.age !== "") {
@@ -99,18 +109,21 @@ export function normalizeCriteria(input: unknown): CriteriaInput | { error: stri
     sex = raw.sex as Sex;
   }
   const healthy = raw.healthy === true;
-  if (!narrows({ conditions, terms, clinics, healthy, near })) return { error: NEEDS_NARROWING };
+  const needs = stillNeeds({ conditions, terms, clinics, healthy, near });
+  if (needs) return { error: needs };
   return { conditions, terms, phases: phases as Phase[], statuses: statuses as Status[], kinds: kinds as Kind[], near, age, sex, healthy, clinics };
 }
 
 // ---- In plain words ----
 
-type Shown = Omit<Criteria, "near"> & { near: { zip: string; miles: number } | null };
+type Shown = Omit<Criteria, "near"> & { near: { zip: string; miles: number | null } | null };
 
 const SEX_WORDS: Record<Sex, string> = { FEMALE: "Female", MALE: "Male" };
 const capitalised = (s: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
 const clinicNames = (ids: string[]) => ids.map((id) => clinicById(id)).filter((x) => !!x).map(clinicLabel).join("; ");
-const within = (near: Shown["near"]) => (near ? `within ${near.miles} miles of ${near.zip}` : "");
+/** "within 1,000 miles of 02139". Nothing for any distance, as for no ZIP code: neither leaves a Trial out. */
+const within = (near: Shown["near"]) => (near && near.miles !== null ? `within ${near.miles.toLocaleString("en-US")} miles of ${near.zip}` : "");
+const where = (near: Shown["near"]) => (!near ? "Anywhere" : near.miles === null ? `Any distance from ${near.zip}` : capitalised(within(near)));
 const who = (c: Shown) => [c.healthy ? "Healthy volunteers" : "", c.age !== null ? `age ${c.age}` : "", c.sex ? SEX_WORDS[c.sex].toLowerCase() : ""].filter(Boolean).join(", ");
 
 /** Everything the Search criteria ask for, one labelled row each; a row with nothing to say is left out. */
@@ -119,7 +132,7 @@ export function criteriaRows(c: Shown): [label: string, text: string][] {
     ["Conditions", c.conditions.join(", ")],
     ["Keywords", c.terms.join(", ")],
     ["Clinics", clinicNames(c.clinics)],
-    ["Where", c.near ? capitalised(within(c.near)) : "Anywhere"],
+    ["Where", where(c.near)],
     ["Who", capitalised(who(c)) || "Anyone"],
     ["Kind of study", c.kinds.map(kindLabel).join("; ") || "Any"],
     ["Phases", c.phases.map((p) => PHASE_LABELS[p]).join(", ") || "Any"],
@@ -151,7 +164,8 @@ export type CriteriaForm = {
   kinds: Kind[];
   statuses: Status[];
   zip: string;
-  miles: number;
+  /** Null is any distance. */
+  miles: number | null;
   age: string;
   sex: Sex | "";
   healthy: boolean;
@@ -184,7 +198,8 @@ export function formOf(c: Shown): CriteriaForm {
     kinds: c.kinds,
     statuses: c.statuses,
     zip: c.near?.zip ?? "",
-    miles: c.near?.miles ?? DEFAULT_MILES,
+    // Not `??`: a saved "Any distance" is null, and must come back as that, not as the default.
+    miles: c.near ? c.near.miles : DEFAULT_MILES,
     age: c.age === null ? "" : String(c.age),
     sex: c.sex ?? "",
     healthy: c.healthy,
@@ -242,11 +257,20 @@ export function criteriaOf(form: CriteriaForm): CriteriaInput {
   };
 }
 
+/**
+ * What a form that narrows nothing is told; null when something narrows it. A half-typed ZIP code or
+ * age is not this function's business. A form set to any distance is told what that needs even before
+ * a ZIP code is typed: "healthy volunteers with a ZIP code" would only earn a second refusal.
+ */
+export function formNeeds(form: CriteriaForm): string | null {
+  const needs = stillNeeds(criteriaOf(form));
+  return needs && form.miles === null ? ANY_DISTANCE_NEEDS_MORE : needs;
+}
+
 /** What stops the form being saved, in words for the Member; null when nothing does. */
 export function formError(form: CriteriaForm): string | null {
   const criteria = criteriaOf(form);
   if (form.zip.trim() && !criteria.near) return BAD_ZIP;
   if (form.age.trim() && criteria.age === null) return BAD_AGE;
-  if (!narrows(criteria)) return NEEDS_NARROWING;
-  return null;
+  return formNeeds(form);
 }

@@ -1,6 +1,6 @@
 /** Pure rules of the Watch editor: where a problem is drawn, what a fill would overwrite, what the buttons say. */
 import type { Profile, Trial } from "../../shared/api";
-import { BAD_AGE, BAD_ZIP, NEEDS_NARROWING, formError, newForm, type CriteriaForm } from "../../shared/criteria";
+import { ANY_DISTANCE_NEEDS_MORE, BAD_AGE, BAD_DISTANCE, BAD_ZIP, NEEDS_NARROWING, formError, formNeeds, newForm, type CriteriaForm } from "../../shared/criteria";
 
 /** The fields a problem can be drawn under. */
 export type EditorField = "name" | "conditions" | "zip" | "miles" | "age" | "clinics";
@@ -14,7 +14,8 @@ export function placeProblem(message: string): EditorField | null {
   if (message === BAD_AGE) return "age";
   if (message === NEEDS_NARROWING) return "conditions";
   if (message === NEEDS_NAME || message.startsWith("Keep the name")) return "name";
-  if (message === "Pick one of the distances offered") return "miles";
+  // Under "Within": that is the choice to change, or to keep by adding a word or a Clinic.
+  if (message === BAD_DISTANCE || message === ANY_DISTANCE_NEEDS_MORE) return "miles";
   if (message.startsWith("Unknown Clinic") || message.startsWith("A Watch can name at most")) return "clinics";
   return null;
 }
@@ -49,6 +50,15 @@ export function replaceAsk(labels: string[]): string {
 /** The line under "Private": only when the Watch is being made private on an edit, because that ends other Members' Follows. */
 export function privateSays({ editing, wasPrivate, isPrivate }: { editing: boolean; wasPrivate: boolean; isPrivate: boolean }): string | null {
   return editing && !wasPrivate && isPrivate ? "Anyone else following it will stop getting Alerts." : null;
+}
+
+/**
+ * What the Recent matches sheet says while there is nothing to ask ClinicalTrials.gov about. A form set to
+ * any distance is told what that needs, since "Add a ZIP code" would be wrong for it. It asks what the form
+ * needs, not what stops a save: a half-typed age must not hide the answer.
+ */
+export function nothingToAsk(form: CriteriaForm): string {
+  return formNeeds(form) === ANY_DISTANCE_NEEDS_MORE ? `${ANY_DISTANCE_NEEDS_MORE}.` : "Add a ZIP code, pick a Clinic, or type a condition or keyword, to see what it finds.";
 }
 
 /** The server lists at most this many recent matches (a page of 50), so a list this long may have been cut short. */

@@ -2,7 +2,9 @@
  * Updates: telling a Member when a Trial they already have an Alert for changes in a way that
  * matters to them. It starts recruiting, or adds a site within the distance of a Watch that found
  * it; a Watch that gives no ZIP code is measured from the Member's Profile instead, as a new Alert
- * is. The Alert itself is refreshed and turns unread; there is still one Alert per Trial.
+ * is. A Watch that looks any distance from its ZIP code sets no distance for "near you", so the
+ * Profile's is used for that too. The Alert itself is refreshed and turns unread; there is still
+ * one Alert per Trial.
  */
 import type { Near, Trial } from "../shared/api";
 import { storedCriteria } from "../shared/criteria";
@@ -16,7 +18,10 @@ const FOLLOW_DAYS = 730;
 /** How many new nearby sites an Update names before saying "and N more". */
 const SITES_NAMED = 2;
 
-/** What changed for one Alert, in the words the Member reads. Empty when nothing worth telling. */
+/**
+ * What changed for one Alert, in the words the Member reads. Empty when nothing worth telling.
+ * `nears` are the places a new site may be near; one with no distance (null miles) makes none near.
+ */
 export function changesFor(old: Trial, fresh: Trial, sites: ReturnType<typeof sitesOf>, nears: Near[]): string[] {
   const changes: string[] = [];
   if (fresh.status === "RECRUITING" && old.status !== "RECRUITING") changes.push("Now recruiting");
@@ -25,7 +30,7 @@ export function changesFor(old: Trial, fresh: Trial, sites: ReturnType<typeof si
     if (old.locations.includes(site.place)) continue;
     for (const near of nears) {
       const miles = Math.round(milesBetween(near, site));
-      if (miles <= near.miles && miles < (added.get(site.short) ?? Infinity)) added.set(site.short, miles);
+      if (near.miles !== null && miles <= near.miles && miles < (added.get(site.short) ?? Infinity)) added.set(site.short, miles);
     }
   }
   const named = [...added].sort((a, b) => a[1] - b[1]);
@@ -67,11 +72,16 @@ export async function runUpdates(db: D1Database, get: FetchJson, now = new Date(
   const foundBy = new Map<string, (Near | null)[]>();
   for (const p of places) foundBy.set(p.alert_id, [...(foundBy.get(p.alert_id) ?? []), storedCriteria(p.criteria).near]);
   const profileNear = await nearByMember(db, affected.map((a) => a.memberId));
-  const nearsFor = (a: { id: string; memberId: string }): Near[] => {
+  // Two questions with nearly the same answer. Where "nearest site" is measured from: each Watch's
+  // ZIP code, and the Profile only for a Watch with none. How near "near you" is: each Watch's
+  // distance, and the Profile's also for a Watch that looks any distance, since that sets none.
+  const placesFor = (a: { id: string; memberId: string }): { measuredFrom: Near[]; nearYou: Near[] } => {
     const watches = foundBy.get(a.id) ?? [];
-    const nears = watches.filter((near): near is Near => near !== null);
-    const profile = !watches.length || watches.includes(null) ? profileNear.get(a.memberId) : undefined;
-    return profile ? [...nears, profile] : nears;
+    const own = watches.filter((near): near is Near => near !== null);
+    const profile = profileNear.get(a.memberId);
+    const withProfile = (when: boolean) => (profile && when ? [...own, profile] : own);
+    const noZip = !watches.length || watches.includes(null);
+    return { measuredFrom: withProfile(noZip), nearYou: withProfile(noZip || own.some((near) => near.miles === null)) };
   };
 
   const statements: D1PreparedStatement[] = [];
@@ -81,17 +91,17 @@ export async function runUpdates(db: D1Database, get: FetchJson, now = new Date(
     const fresh = toTrial(raw);
     if (!fresh) continue;
     const old = a.trial;
-    const nears = nearsFor(a);
+    const { measuredFrom, nearYou } = placesFor(a);
     const sites = sitesOf(raw);
     // Keep "nearest site" meaning what it meant when alerted: nearest to the same places.
     let nearest = old.nearest;
     for (const site of sites) {
-      for (const near of nears) {
+      for (const near of measuredFrom) {
         const miles = Math.round(milesBetween(near, site));
         if (!nearest || miles < nearest.miles) nearest = { place: site.short, miles };
       }
     }
-    const changes = changesFor(old, fresh, sites, nears);
+    const changes = changesFor(old, fresh, sites, nearYou);
     if (changes.length) updated++;
     const statement = refreshAlert(db, a, { ...fresh, ...(nearest !== undefined ? { nearest } : {}) }, changes, now);
     if (statement) statements.push(statement);
