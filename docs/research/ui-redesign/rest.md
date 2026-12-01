@@ -305,9 +305,9 @@ Recorded when it was built:
 - **Which Push state holds first.** This file's table has no-key first. Built: the Home Screen
   steps, then an unsupported browser, then no key. The comment on `pushStateOf` in
   `src/client/pushState.ts` says why: it is the old Devices page's order.
-- **Following a Watch that has gone.** Not in this file. Commit `ca4b261` added it: when the server
-  answers a follow with 404, the list and the Watch are read again, so the gone Watch's row
-  leaves.
+- **Following a Watch that has gone.** Not in this file. It came in with the Watches screens
+  (commit `7ea7478`, pull request #67): when the server answers a follow with 404, the list and
+  the Watch are read again, so the gone Watch's row leaves.
 
 Decided in the review (each can be reversed):
 
