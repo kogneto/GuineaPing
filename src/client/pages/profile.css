@@ -1,0 +1,17 @@
+/* The Profile screen. Tokens only; every class starts pf-. */
+.pf-lead { margin: var(--s-1) 0 0; font-size: var(--fs-14); line-height: 1.4; color: var(--muted); }
+.pf-says { margin: 0 0 var(--s-2); font-size: var(--fs-14); line-height: 1.4; color: var(--muted); }
+
+/* Feet and inches side by side, each with its word after it. */
+.pf-height { min-width: 0; display: flex; align-items: center; gap: var(--s-2); }
+.pf-height span { flex: none; font-size: var(--fs-14); color: var(--muted); }
+.field .pf-height input { flex: 1 1 0; width: auto; min-width: 0; }
+
+/* The way into the Waiting period, at the foot. */
+.pf-foot { margin-top: var(--s-5); border-top: 1px solid var(--line); }
+.pf-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.pf-row-text { display: grid; gap: var(--s-1); min-width: 0; font-size: var(--fs-16); }
+.pf-chevron { flex: none; color: var(--muted); font-size: var(--fs-20); }
+
+/* A problem the server could not place under a field. */
+.pf-bar-error { flex: 1 1 100%; margin: 0; font-size: var(--fs-14); line-height: 1.4; color: var(--danger); }

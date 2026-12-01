@@ -15,7 +15,7 @@ npm run dev                           # http://localhost:5173
 npm test
 ```
 
-Vite's Cloudflare plugin doesn't fire cron triggers. Use the **Run a Check now (dev)** link at the top of the Alerts and Watches screens instead (`POST /api/dev/check`, which only works on localhost). To act as another Member locally, send an `X-Dev-Email` header. Pushes need a real browser that allows notifications on localhost (e.g. Chrome); the Pushes screen, under You, turns them on.
+Vite's Cloudflare plugin doesn't fire cron triggers. Use the **Run a Check now (dev)** button at the foot of the Alerts screen instead (`POST /api/dev/check`, which only works on localhost). To act as another Member locally, send an `X-Dev-Email` header. Pushes need a real browser that allows notifications on localhost (e.g. Chrome); the Pushes screen, under You, turns them on.
 
 ## Deployment
 
