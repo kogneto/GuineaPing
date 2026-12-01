@@ -1,0 +1,30 @@
+/* Pushes (prefix pu-): this phone, what you get Pushes for, and your Devices. */
+
+.pu-section { margin: 0 0 var(--s-4); }
+.pu-section > .group-head { margin-top: var(--s-5); }
+
+/* The block keeps its height while the phone is being checked, so nothing jumps. */
+.pu-phone { min-height: 96px; padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.pu-phone-says { margin: 0; font-size: var(--fs-16); font-weight: 700; line-height: 1.35; }
+.pu-phone-more { margin: var(--s-1) 0 0; font-size: var(--fs-14); line-height: 1.4; color: var(--muted); }
+.pu-phone-steps { margin: var(--s-2) 0 0; padding-left: var(--s-5); font-size: var(--fs-14); line-height: 1.4; }
+.pu-phone-steps li { margin: var(--s-1) 0; }
+.pu-phone .btn { margin-top: var(--s-3); }
+
+/* A press that is waiting stays on the button (so focus is kept) but does nothing. */
+.pu-section .btn[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+
+.pu-get { list-style: none; margin: 0; padding: 0; }
+.pu-get .row { display: block; }
+.pu-get-line { display: block; font-size: var(--fs-16); font-weight: 700; line-height: 1.35; }
+.pu-get-more { display: block; margin-top: var(--s-1); font-size: var(--fs-14); line-height: 1.4; color: var(--muted); }
+
+.pu-devices { list-style: none; margin: 0; padding: 0; }
+.pu-device { padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
+.pu-device-name { margin: 0; font-size: var(--fs-16); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.pu-tag { display: inline-block; margin-left: var(--s-2); padding: 0 var(--s-2); border: 1px solid var(--line); border-radius: var(--pill); color: var(--muted); font-size: var(--fs-12); font-weight: 700; line-height: 1.6; vertical-align: middle; white-space: nowrap; }
+.pu-device-when { margin: var(--s-1) 0 0; font-size: var(--fs-14); line-height: 1.4; color: var(--muted); }
+.pu-device-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
+.pu-device-actions .btn { flex: 1 1 auto; min-width: 0; white-space: normal; text-align: center; }
+
+.pu-none { margin: 0; padding: var(--s-3) 0; color: var(--muted); font-size: var(--fs-14); }

@@ -52,3 +52,8 @@ export function deviceLabel(ua = navigator.userAgent): string {
   const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Browser";
   return isStandalone() ? `${os} · Home Screen app` : `${os} · ${browser}`;
 }
+
+/** What the browser says about allowing Notifications for this site now; "unsupported" where it has no such thing. */
+export function notificationPermission(): "default" | "granted" | "denied" | "unsupported" {
+  return typeof Notification === "undefined" ? "unsupported" : Notification.permission;
+}

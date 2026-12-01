@@ -23,7 +23,7 @@ The days a Member waits after a Past study before joining another: from the late
 _Avoid_: Washout (the clinics' word; say it once when explaining), cooldown, lockout
 
 **Device**:
-A phone or browser on which a Member has allowed GuineaPing to send push notifications. A Member may have several Devices, or none.
+A phone or browser on which a Member has allowed GuineaPing to send Pushes. A Member may have several Devices, or none. The Pushes screen, under You, says how the Device in hand stands before anything is pressed, lists every Device, tags the one in hand "This device", and sends a test to a Device or removes it.
 _Avoid_: Subscription, endpoint, client
 
 ### Trials and Watches
@@ -87,7 +87,7 @@ What appears on a Member's Devices when Alerts are created or get an Update, or 
 _Avoid_: Notification (the phone's or browser's own word for what a Member allows: say it only where they turn Pushes on), ping, Alert (an Alert is the record; a Push is how it is announced)
 
 **Alert list**:
-Every Alert a Member has received, newest first, each marked read or unread, with any notes among them. It can be shown as All, Interested or Not for me, and when it has nothing in it says so and points to the Member's Watches. The record of truth when a push is missed or a Member has no Device.
+Every Alert a Member has received, newest first, each marked read or unread, with any notes among them. It can be shown as All, Interested or Not for me, and when it has nothing in it says so and points to the Member's Watches. The record of truth when a Push is missed or a Member has no Device.
 _Avoid_: Inbox, feed, history, notifications
 
 ### Clinics
