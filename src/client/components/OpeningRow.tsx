@@ -4,6 +4,7 @@ import type { Opening } from "../../shared/api";
 import { openingRef } from "../../shared/deal";
 import { Link } from "../router";
 import "./opening-row.css";
+import { KeepStar } from "./KeepStar";
 
 export type RowClinic = { id: string; name: string; place: string; miles: number | null };
 
@@ -30,15 +31,6 @@ export type OpeningRowProps = {
   children?: ReactNode;
 };
 
-/** A star, an outline until the Opening is kept and then filled. */
-function Star({ filled }: { filled: boolean }) {
-  return (
-    <svg className="or-star" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
-      <path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 export function OpeningRow({ opening, clinic, onOpen, onKeep, faded, children }: OpeningRowProps) {
   const ref = openingRef(opening.id);
   const when = [opening.when, opening.stay].filter(Boolean).join(" · ");
@@ -56,7 +48,7 @@ export function OpeningRow({ opening, clinic, onOpen, onKeep, faded, children }:
       </Link>
       {onKeep && (
         <button type="button" className="or-keep" aria-pressed={opening.kept} aria-label={`${opening.kept ? "Kept" : "Keep"}, ${opening.title}`} onClick={() => onKeep(!opening.kept)}>
-          <Star filled={opening.kept} />
+          <KeepStar filled={opening.kept} className="or-star" />
           <span aria-hidden="true">{opening.kept ? "Kept" : "Keep"}</span>
         </button>
       )}

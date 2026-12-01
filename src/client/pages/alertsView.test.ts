@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AlertItem, AlertListItem, NoteItem, Trial } from "../../shared/api";
 import { rowFactParts, rowFacts } from "../components/rowFacts";
 import { unreadCount } from "../unread";
-import { LIST_CAP, arrange, listIsCut, canOrderNearest, emptySays, focusAfterNote, inView, markCounts, nothingSays, okName, showFrom, showingSays, sourceSays, updateSays, watchesSay, withNoteRead } from "./alertsView";
+import { LIST_CAP, arrange, listIsCut, canOrderNearest, emptySays, focusAfterNote, inView, markCounts, nothingSays, okName, showFrom, showingSays, sourceSays, watchesSay, withNoteRead } from "./alertsView";
 
 const trial = (over: Partial<Trial> = {}): Trial => ({
   nctId: "NCT1",
@@ -117,9 +117,6 @@ describe("rows", () => {
   it("says who sent it before which Watches", () => {
     expect(sourceSays({ sentBy: "a@b.c", watchNames: [] })).toBe("Sent by a@b.c");
     expect(sourceSays({ sentBy: null, watchNames: ["A", "B"] })).toBe("A +1");
-  });
-  it("joins an Update's changes", () => {
-    expect(updateSays({ at: "", changes: ["Now recruiting", "New site near you: Madison (3 mi)"] }, "2 days ago")).toBe("Updated 2 days ago: Now recruiting · New site near you: Madison (3 mi)");
   });
 });
 

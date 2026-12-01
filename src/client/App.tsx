@@ -22,9 +22,9 @@ import { WatchesPage } from "./pages/WatchesPage";
 import { WatchPage } from "./pages/WatchPage";
 import { Link, useLocation, useScreen } from "./router";
 import { useUnread } from "./unread";
+import { isLocal } from "./local";
 
 // The kit's drawing board, for building and looking at the pieces. It exists on a developer's machine only.
-const isLocal = typeof location !== "undefined" && location.hostname === "localhost";
 const KitPage = lazy(() => import("./kit/KitPage").then((m) => ({ default: m.KitPage })));
 
 function route(path: string, me: Me | null) {

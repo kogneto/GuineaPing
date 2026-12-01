@@ -80,8 +80,6 @@ export function sourceSays(alert: Pick<AlertItem, "sentBy" | "watchNames">): str
   return alert.sentBy ? `Sent by ${alert.sentBy}` : watchesSay(alert.watchNames);
 }
 
-/** The Update, as the first line of a row: "Updated 2 days ago: Now recruiting · New site near you". */
-export const updateSays = (update: NonNullable<AlertItem["update"]>, ago: string): string => `Updated ${ago}: ${update.changes.join(" · ")}`;
 
 /** The id of an Alert row's link, and of a note's OK, so focus can be sent to them. */
 export const alertLinkId = (id: string) => `al-link-${id}`;

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { mainHeading } from "../router";
 
 /** How long a toast stays. Nothing is lost when it goes: whatever it offered to undo was done, and the page still shows the result. */
 const TOAST_MS = 10_000;
@@ -22,10 +23,7 @@ function placeFocus(back: HTMLElement | null | undefined) {
     back.focus();
     return;
   }
-  const h1 = document.querySelector<HTMLElement>("main h1");
-  if (!h1) return;
-  if (!h1.hasAttribute("tabindex")) h1.setAttribute("tabindex", "-1");
-  h1.focus({ preventScroll: true });
+  mainHeading()?.focus({ preventScroll: true });
 }
 
 /** Ask this when a change is made (before a request), and pass the answer to `say` as `byPointer`: by the time a slow reply comes the tap is long past. */
