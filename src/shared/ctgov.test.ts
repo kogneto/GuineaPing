@@ -77,6 +77,9 @@ describe("where and who", () => {
     );
     expect(buildParams(criteria({ conditions: ["x"], sex: "MALE" }), "2026-11-19")["filter.advanced"]).toContain("NOT AREA[Sex]FEMALE");
     expect(buildParams(criteria({ conditions: ["x"] }), "2026-11-19")["filter.geo"]).toBeUndefined();
+    // Any distance from a ZIP code leaves no Trial out, and 2,500 miles is asked for as written.
+    expect(buildParams(criteria({ conditions: ["x"], near: { zip: "02139", miles: null, lat: 42.36, lon: -71.1 } }), "2026-11-19")["filter.geo"]).toBeUndefined();
+    expect(buildParams(criteria({ conditions: ["x"], near: { zip: "02139", miles: 2500, lat: 42.36, lon: -71.1 } }), "2026-11-19")["filter.geo"]).toBe("distance(42.36,-71.1,2500mi)");
     expect(buildParams(criteria({ conditions: ["x"], healthy: true }), "2026-11-19")["filter.advanced"]).toContain("AREA[HealthyVolunteers]true");
     expect(normalizeCriteria({ conditions: ["x"], healthy: true })).toMatchObject({ healthy: true });
   });

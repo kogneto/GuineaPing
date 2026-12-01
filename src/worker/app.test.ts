@@ -20,8 +20,8 @@ let changed: { protocolSection: { identificationModule: { nctId: string } } }[] 
 let failing = false;
 /** Every `filter.advanced` the fake ClinicalTrials.gov has been sent since the test began. */
 let filtersSent: string[] = [];
-/** The same, with the condition each was asked about, for tests that follow one Watch among many. */
-let asked: { cond: string; filter: string }[] = [];
+/** The same, with the condition each was asked about and the distance asked for, for tests that follow one Watch among many. */
+let asked: { cond: string; filter: string; geo: string | null }[] = [];
 /** Conditions the fake ClinicalTrials.gov says match more Trials than fit in one answer. */
 let tooBroad: string[] = [];
 /** Trials first posted long ago: the fake leaves them out when asked by first-posted date. */
@@ -36,7 +36,7 @@ beforeAll(async () => {
     if (ids) return Response.json({ studies: changed.filter((s) => ids.includes(s.protocolSection.identificationModule.nctId)) });
     filtersSent.push(params.get("filter.advanced") ?? "");
     const cond = params.get("query.cond") ?? "";
-    asked.push({ cond, filter: params.get("filter.advanced") ?? "" });
+    asked.push({ cond, filter: params.get("filter.advanced") ?? "", geo: params.get("filter.geo") });
     const byPosted = (params.get("filter.advanced") ?? "").includes("AREA[StudyFirstPostDate]");
     const studies = Object.entries(catalog)
       .filter(([c]) => cond.includes(`"${c}"`))
@@ -245,6 +245,68 @@ describe("Where", () => {
     expect(bad.status).toBe(400);
     expect(bad.json.error).toMatch(/doesn't know the ZIP code 00000/);
   });
+
+  const boston = {
+    protocolSection: {
+      identificationModule: { nctId: "NCT96000001", briefTitle: "Trial in Boston" },
+      statusModule: { overallStatus: "RECRUITING", studyFirstPostDateStruct: { date: "2026-11-20" } },
+      contactsLocationsModule: { locations: [{ city: "Boston", state: "Massachusetts", country: "United States", geoPoint: { lat: 42.3584, lon: -71.0598 } }] },
+    },
+  };
+  const near = (cond: string, miles: unknown, extra: object = {}) => ({ name: `${cond} watch`, criteria: { conditions: [cond], terms: [], phases: [], statuses: [], near: { zip: "02139", miles }, ...extra }, private: false });
+
+  it("lets a Watch look farther than 250 miles, and asks ClinicalTrials.gov for that distance", async () => {
+    const mum = as(app, env, `far${n}@x`);
+    const cond = `far${n}`;
+    const made = await mum<Watch>("/api/watches", "POST", near(cond, 2500));
+    expect(made.status).toBe(201);
+    expect(made.json.criteria.near).toMatchObject({ zip: "02139", miles: 2500 });
+    expect(asked.filter((a) => a.cond.includes(cond)).map((a) => a.geo)).toEqual([expect.stringMatching(/^distance\(.*,2500mi\)$/)]);
+    for (const miles of [300, 5000, "any"]) expect((await mum("/api/watches", "POST", near(cond, miles))).status, String(miles)).toBe(400);
+    expect((await mum("/api/watches", "POST", { name: "No distance", criteria: { conditions: [cond], terms: [], phases: [], statuses: [], near: { zip: "02139" } }, private: false })).status).toBe(400);
+  });
+
+  it("lets a Watch look any distance from a ZIP code: no distance is asked for, and the nearest site is still measured from it", async () => {
+    const mum = as(app, env, `anyd${n}@x`);
+    const cond = `anyd${n}`;
+    const made = await mum<Watch>("/api/watches", "POST", near(cond, null));
+    expect(made.status).toBe(201);
+    expect(made.json.criteria.near).toMatchObject({ zip: "02139", miles: null, lat: expect.closeTo(42.36, 1), lon: expect.closeTo(-71.1, 1) });
+    expect((await mum<Watch>(`/api/watches/${made.json.id}`)).json.criteria.near).toMatchObject({ zip: "02139", miles: null });
+    catalog[cond] = [boston];
+    await check();
+    // The Member has no Profile: the distance can only have come from the Watch's own ZIP code.
+    expect(((await alertsOf(mum))[0] as AlertItem).trial.nearest).toEqual({ place: "Boston, Massachusetts", miles: 2 });
+    expect((await mum<{ nearest?: object }[]>(`/api/watches/${made.json.id}/recent`)).json[0]!.nearest).toEqual({ place: "Boston, Massachusetts", miles: 2 });
+    const mine = asked.filter((a) => a.cond.includes(cond));
+    expect(mine.length).toBeGreaterThan(2);
+    expect(mine.every((a) => a.geo === null)).toBe(true);
+  });
+
+  it("refuses healthy volunteers any distance from a ZIP code with nothing else, and says what it needs", async () => {
+    const vol = as(app, env, `anyvol${n}@x`);
+    const healthyOnly = (miles: unknown) => ({ name: "Near me", criteria: { conditions: [], terms: [], phases: [], statuses: [], healthy: true, near: { zip: "02139", miles } }, private: false });
+    const refused = await vol<{ error: string }>("/api/watches", "POST", healthyOnly(null));
+    expect(refused.status).toBe(400);
+    expect(refused.json.error).toBe("With any distance, a Watch needs a condition, a keyword or a Clinic");
+    expect((await vol<{ error: string }>("/api/preview", "POST", { criteria: healthyOnly(null).criteria })).status).toBe(400);
+    expect((await vol("/api/watches", "POST", healthyOnly(2500))).status).toBe(201);
+  });
+
+  it("records what a Watch matches when its distance is changed to any, so the change sets off no Alerts", async () => {
+    const mum = as(app, env, `widen${n}@x`);
+    const cond = `widen${n}`;
+    const made = await mum<Watch>("/api/watches", "POST", near(cond, 250));
+    // Posted long ago and far away: the wider Watch matches it from the moment it is saved.
+    catalog[cond] = [study("NCT96000002", "Was too far before", "2021-09-09")];
+    longPosted = ["NCT96000002"];
+    expect((await mum(`/api/watches/${made.json.id}`, "PUT", near(cond, null))).status).toBe(200);
+    expect((await check()).alertsCreated).toBe(0);
+    expect(await alertsOf(mum)).toEqual([]);
+    // A Trial that turns up afterwards is still new.
+    catalog[cond] = [...catalog[cond]!, study("NCT96000003")];
+    expect((await check()).alertsCreated).toBe(1);
+  });
 });
 
 describe("Owners and Private watches", () => {
@@ -452,6 +514,41 @@ describe("Updates", () => {
     changed = [raw("NCT91000006", "RECRUITING", [boston, cambridge, springfield])];
     expect(await update()).toEqual({ updated: 1 });
     expect(((await alertsOf(mum))[0] as AlertItem).update!.changes[0]).toMatch(/^New sites near you: .*Cambridge.*Springfield|^New sites near you: .*Springfield.*Cambridge/);
+  });
+
+  it("uses the Profile's distance for a new site when the Watch looks any distance, and still measures the nearest site from the Watch's ZIP code", async () => {
+    const mum = as(app, env, `siteany${n}@x`);
+    const cond = `siteany${n}`;
+    // The Member lives in Springfield and would travel 25 miles. The Watch looks any distance from Cambridge.
+    await mum("/api/profile", "PUT", { zip: "01103", miles: 25 });
+    await mum("/api/watches", "POST", { ...watchBody(cond), criteria: { conditions: [cond], terms: [], phases: [], statuses: [], near: { zip: "02139", miles: null } } });
+    catalog[cond] = [raw("NCT91000008", "RECRUITING", [boston])];
+    await check();
+    expect(((await alertsOf(mum))[0] as AlertItem).trial.nearest).toEqual({ place: "Boston, Massachusetts", miles: 2 });
+    // A new site a mile from the Watch's ZIP code: any distance sets no "near", and it is far from home.
+    changed = [raw("NCT91000008", "RECRUITING", [boston, cambridge])];
+    expect(await update()).toEqual({ updated: 0 });
+    expect(((await alertsOf(mum))[0] as AlertItem).trial.nearest).toEqual({ place: "Cambridge, Massachusetts", miles: 1 });
+    // A new site at home is near, by the Profile's distance. The nearest site stays the one nearest the Watch's ZIP code.
+    changed = [raw("NCT91000008", "RECRUITING", [boston, cambridge, springfield])];
+    expect(await update()).toEqual({ updated: 1 });
+    const [alert] = (await alertsOf(mum)) as AlertItem[];
+    expect(alert!.update!.changes).toEqual([expect.stringMatching(/^New site near you: Springfield, Massachusetts \(/)]);
+    expect(alert!.trial.nearest).toEqual({ place: "Cambridge, Massachusetts", miles: 1 });
+  });
+
+  it("tells a Member with no Profile about no new site when their Watch looks any distance", async () => {
+    const mum = as(app, env, `siteanynone${n}@x`);
+    const cond = `siteanynone${n}`;
+    await mum("/api/watches", "POST", { ...watchBody(cond), criteria: { conditions: [cond], terms: [], phases: [], statuses: [], near: { zip: "02139", miles: null } } });
+    catalog[cond] = [raw("NCT91000009", "NOT_YET_RECRUITING", [boston])];
+    await check();
+    changed = [raw("NCT91000009", "NOT_YET_RECRUITING", [boston, cambridge, springfield])];
+    expect(await update()).toEqual({ updated: 0 });
+    // It is still told when the Trial starts recruiting.
+    changed = [raw("NCT91000009", "RECRUITING", [boston, cambridge, springfield])];
+    expect(await update()).toEqual({ updated: 1 });
+    expect(((await alertsOf(mum))[0] as AlertItem).update!.changes).toEqual(["Now recruiting"]);
   });
 
   it("measures an Alert another Member sent from the Profile", async () => {

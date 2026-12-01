@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BAD_AGE, BAD_ZIP, NEEDS_NARROWING, newForm } from "../../shared/criteria";
+import { ANY_DISTANCE_NEEDS_MORE, BAD_AGE, BAD_DISTANCE, BAD_ZIP, NEEDS_NARROWING, newForm } from "../../shared/criteria";
 import type { Trial } from "../../shared/api";
-import { PREVIEW_CAP, formProblem, matchButton, moreSet, overwritten, placeProblem, privateSays, profileHasSomething, replaceAsk } from "./watchEditor";
+import { PREVIEW_CAP, formProblem, matchButton, moreSet, nothingToAsk, overwritten, placeProblem, privateSays, profileHasSomething, replaceAsk } from "./watchEditor";
 
 const typing = { ...newForm(), conditions: "asthma" };
 
@@ -17,6 +17,8 @@ describe("which field a problem belongs to", () => {
     expect(placeProblem("Keep the name under 100 characters")).toBe("name");
     expect(placeProblem("GuineaPing doesn't know the ZIP code 00000. Check it, or try a nearby one.")).toBe("zip");
     expect(placeProblem("Pick one of the distances offered")).toBe("miles");
+    expect(placeProblem(BAD_DISTANCE)).toBe("miles");
+    expect(placeProblem(ANY_DISTANCE_NEEDS_MORE)).toBe("miles");
     expect(placeProblem("Unknown Clinic nowhere")).toBe("clinics");
     expect(placeProblem("A Watch can name at most 10 Clinics")).toBe("clinics");
   });
@@ -40,6 +42,11 @@ describe("what stops a save", () => {
     expect(formProblem("Mine", newForm())).toEqual({ field: "conditions", message: NEEDS_NARROWING });
   });
 
+  it("puts what any distance needs under Within, where the choice was made", () => {
+    expect(formProblem("Mine", { ...newForm(), zip: "68508", miles: null })).toEqual({ field: "miles", message: ANY_DISTANCE_NEEDS_MORE });
+    expect(formProblem("Mine", { ...typing, zip: "68508", miles: null })).toBeNull();
+  });
+
   it("is null when nothing stops it", () => {
     expect(formProblem("Mine", typing)).toBeNull();
   });
@@ -57,6 +64,10 @@ describe("what a fill would overwrite", () => {
   });
   it("does not count what stays the same", () => {
     expect(overwritten(before, before)).toEqual([]);
+  });
+  it("counts any distance as a distance the fill would change", () => {
+    expect(overwritten({ ...before, miles: null }, { ...before, miles: 50 })).toEqual(["distance"]);
+    expect(overwritten({ ...before, miles: null }, { ...before, miles: null })).toEqual([]);
   });
   it("names the healthy-volunteers tick when the fill would flip it", () => {
     expect(overwritten(before, { ...before, healthy: !before.healthy })).toEqual(["healthy-volunteers tick"]);
@@ -121,5 +132,14 @@ describe("whether a Profile has anything to fill from", () => {
     expect(profileHasSomething({ ...empty, birthYear: 1988 })).toBe(true);
     expect(profileHasSomething({ ...empty, sex: "MALE" })).toBe(true);
     expect(profileHasSomething({ ...empty, conditions: ["asthma"] })).toBe(true);
+  });
+});
+
+describe("the Recent matches sheet with nothing to ask about", () => {
+  it("says what would give it something", () => {
+    expect(nothingToAsk(newForm())).toBe("Add a ZIP code, pick a Clinic, or type a condition or keyword, to see what it finds.");
+  });
+  it("does not ask for a ZIP code from a form that has one and looks any distance", () => {
+    expect(nothingToAsk({ ...newForm(), zip: "68508", miles: null })).toBe("With any distance, a Watch needs a condition, a keyword or a Clinic.");
   });
 });

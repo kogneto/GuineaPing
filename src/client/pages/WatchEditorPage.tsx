@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { DISTANCES, KINDS, PHASES, STATUSES, type Profile, type Sex, type Trial, type Watch } from "../../shared/api";
+import { KINDS, PHASES, STATUSES, WATCH_DISTANCES, type Profile, type Sex, type Trial, type Watch } from "../../shared/api";
 import { CLINICS, MAX_WATCH_CLINICS, clinicById, clinicLabel } from "../../shared/clinics";
 import { criteriaOf, formOf, narrows, newForm, withProfile, withProfilePerson, type CriteriaForm } from "../../shared/criteria";
 import { PHASE_LABELS, STATUS_LABELS, byNearest, kindLabel } from "../../shared/plain";
@@ -12,12 +12,13 @@ import { ActionBar, Async, Chip, Disclosure, Field, Sheet, StatusLine, TopBar, c
 import { goBack, leaveNow, navigate, useLeaveGuard, useLocation, useScreen, withQuery } from "../router";
 import { MatchExtras } from "./WatchPage";
 import { WATCHES_URL, capSays, postedSays, withWatch } from "./watchSays";
-import { formProblem, matchButton, moreSet, overwritten, placeProblem, privateSays, profileHasSomething, replaceAsk, type EditorField, type PreviewState, type Problem } from "./watchEditor";
+import { formProblem, matchButton, moreSet, nothingToAsk, overwritten, placeProblem, privateSays, profileHasSomething, replaceAsk, type EditorField, type PreviewState, type Problem } from "./watchEditor";
 import "./watch-editor.css";
 
 const SHOWN_AT_A_TIME = 25;
+/** The "Within" choice that is no number: the form holds it as null miles. */
+const ANY_DISTANCE = "any";
 const NOT_PRIVATE_SAYS = "A Watch that is not Private shows what it looks for to every Member.";
-const NOTHING_TO_ASK = "Add a ZIP code, pick a Clinic, or type a condition or keyword, to see what it finds.";
 const WHAT_MATCHES_MEAN =
   "Posted in the last 30 days. Saving won't send Alerts for these, or for anything else that matches today: only for trials that start to match from now on. If the Watch matches more than 1,000 trials, it alerts only on newly posted ones, so narrow it to also catch older trials that change.";
 
@@ -358,12 +359,13 @@ function Editor({ id, clinicId }: { id?: string; clinicId: string | null }) {
       </Field>
       <Field label="Within" error={under("miles")}>
         {(p) => (
-          <select {...p} ref={(el) => void (inputs.current.miles = el)} value={miles} onChange={(e) => set({ miles: Number(e.target.value) })}>
-            {DISTANCES.map((d) => (
+          <select {...p} ref={(el) => void (inputs.current.miles = el)} value={miles ?? ANY_DISTANCE} onChange={(e) => set({ miles: e.target.value === ANY_DISTANCE ? null : Number(e.target.value) })}>
+            {WATCH_DISTANCES.map((d) => (
               <option key={d} value={d}>
-                {d} miles
+                {d.toLocaleString("en-US")} miles
               </option>
             ))}
+            <option value={ANY_DISTANCE}>Any distance</option>
           </select>
         )}
       </Field>
@@ -522,7 +524,7 @@ function Editor({ id, clinicId }: { id?: string; clinicId: string | null }) {
             <div className="we-note">
               <Illustration name="makingWatch" size="sm" />
               <p className="muted" role={preview.kind === "failed" ? "alert" : undefined}>
-                {preview.kind === "failed" ? preview.message : NOTHING_TO_ASK}
+                {preview.kind === "failed" ? preview.message : nothingToAsk(form)}
               </p>
             </div>
           ) : preview.kind === "asking" ? (

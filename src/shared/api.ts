@@ -30,7 +30,10 @@ export type Criteria = {
   statuses: Status[];
   /** Only Trials of one of these kinds; empty means any kind. */
   kinds: Kind[];
-  /** Only Trials with a site within `miles` of a US ZIP code; null means anywhere. */
+  /**
+   * Only Trials with a site within `miles` of a US ZIP code; null means anywhere. So does a ZIP code
+   * with null `miles` ("Any distance"), which only says where distances are measured from.
+   */
   near: Near | null;
   /** Only Trials open to someone of this age (years); null means any age. */
   age: number | null;
@@ -42,15 +45,21 @@ export type Criteria = {
   clinics: string[];
 };
 
+/** How far a Member says they would travel, in their Profile. The distance limit on Openings offers the same. */
 export const DISTANCES = [10, 25, 50, 100, 250] as const;
+/** How far a Watch can look from its ZIP code. Beyond the last of these it can only look any distance: null miles. */
+export const WATCH_DISTANCES = [...DISTANCES, 500, 1000, 2500] as const;
 export const SEXES = ["FEMALE", "MALE"] as const;
 export type Sex = (typeof SEXES)[number];
 
-/** A ZIP code and radius. lat/lon are filled in by the server from its ZIP table. */
-export type Near = { zip: string; miles: number; lat: number; lon: number };
+/**
+ * A ZIP code and how far from it. lat/lon are filled in by the server from its ZIP table. Null
+ * `miles` is any distance: a Watch can ask for that, a Profile never does.
+ */
+export type Near = { zip: string; miles: number | null; lat: number; lon: number };
 
 /** Criteria as the browser sends them: `near` without coordinates. */
-export type CriteriaInput = Omit<Criteria, "near"> & { near: { zip: string; miles: number } | null };
+export type CriteriaInput = Omit<Criteria, "near"> & { near: { zip: string; miles: number | null } | null };
 
 /** A Trial as GuineaPing stores and shows it. */
 export type Trial = {

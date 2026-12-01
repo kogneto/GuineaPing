@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Criteria, Profile } from "./api";
-import { BAD_AGE, BAD_ZIP, NEEDS_NARROWING, criteriaLine, criteriaOf, criteriaRows, formError, formOf, narrows, newForm, normalizeCriteria, sameCriteria, storedCriteria, withDefaults, withProfile, withProfilePerson } from "./criteria";
+import { ANY_DISTANCE_NEEDS_MORE, BAD_AGE, BAD_DISTANCE, BAD_ZIP, NEEDS_NARROWING, criteriaLine, criteriaOf, criteriaRows, formError, formOf, narrows, newForm, normalizeCriteria, sameCriteria, storedCriteria, withDefaults, withProfile, withProfilePerson } from "./criteria";
 
 const everything: Criteria = {
   conditions: ["Asthma", "Hay fever"],
@@ -54,6 +54,38 @@ describe("what narrows Search criteria", () => {
     expect(narrows({ ...nothing, near: { zip: "68508", miles: 50 } })).toBe(false);
     expect(narrows({ ...nothing, conditions: [" () "] })).toBe(false);
   });
+  it("does not take healthy volunteers any distance from a ZIP code, which is anywhere", () => {
+    expect(narrows({ ...nothing, healthy: true, near: { zip: "68508", miles: null } })).toBe(false);
+    expect(narrows({ ...nothing, healthy: true, near: { zip: "68508", miles: 2500 } })).toBe(true);
+    expect(narrows({ ...nothing, conditions: ["asthma"], near: { zip: "68508", miles: null } })).toBe(true);
+    expect(narrows({ ...nothing, clinics: ["celerion-lincoln"], near: { zip: "68508", miles: null } })).toBe(true);
+  });
+});
+
+describe("how far a Watch can look", () => {
+  const withMiles = (miles: unknown) => normalizeCriteria({ conditions: ["asthma"], near: { zip: "68508", miles } });
+  it("takes each distance offered, and null for any distance", () => {
+    for (const miles of [10, 25, 50, 100, 250, 500, 1000, 2500, null]) expect(withMiles(miles), String(miles)).toMatchObject({ near: { zip: "68508", miles } });
+  });
+  it("refuses any other distance, and a distance left out", () => {
+    for (const miles of [0, 7, 300, 5000, -50, "50", "any", undefined, Number.NaN]) expect(withMiles(miles), String(miles)).toEqual({ error: BAD_DISTANCE });
+    expect(normalizeCriteria({ conditions: ["asthma"], near: { zip: "68508" } })).toEqual({ error: BAD_DISTANCE });
+  });
+  it("says what a Watch that looks any distance needs, the same on the form and on the server", () => {
+    const anyDistance = { ...newForm(), zip: "68508", miles: null };
+    expect(formError(anyDistance)).toBe(ANY_DISTANCE_NEEDS_MORE);
+    expect(normalizeCriteria(criteriaOf(anyDistance))).toEqual({ error: ANY_DISTANCE_NEEDS_MORE });
+    // "Healthy volunteers with a ZIP code" would not help here, so NEEDS_NARROWING is not what is said.
+    expect(formError({ ...anyDistance, healthy: false })).toBe(ANY_DISTANCE_NEEDS_MORE);
+    expect(formError({ ...anyDistance, conditions: "asthma" })).toBeNull();
+    expect(formError({ ...anyDistance, terms: "ocrelizumab" })).toBeNull();
+    expect(formError({ ...anyDistance, clinics: ["celerion-lincoln"] })).toBeNull();
+    expect(formError({ ...anyDistance, miles: 2500 })).toBeNull();
+  });
+  it("leaves the distance out of it while no ZIP code is typed", () => {
+    expect(formError({ ...newForm(), miles: null })).toBe(NEEDS_NARROWING);
+    expect(criteriaOf({ ...newForm(), conditions: "asthma", miles: null }).near).toBeNull();
+  });
 });
 
 describe("Search criteria in plain words", () => {
@@ -87,6 +119,19 @@ describe("Search criteria in plain words", () => {
     expect(criteriaLine(withDefaults({ conditions: ["MS"], near: { zip: "02139", miles: 50, lat: 0, lon: 0 } }))).toBe("MS · Within 50 miles of 02139");
   });
 
+  it("says any distance from the ZIP code on the Watch's own page, and nothing about where on its line", () => {
+    const anyDistance = withDefaults({ conditions: ["MS"], healthy: true, near: { zip: "02139", miles: null, lat: 0, lon: 0 } });
+    expect(Object.fromEntries(criteriaRows(anyDistance)).Where).toBe("Any distance from 02139");
+    expect(criteriaLine(anyDistance)).toBe("MS · Healthy volunteers");
+    expect(criteriaLine(withDefaults({ conditions: ["MS"], near: { zip: "02139", miles: null, lat: 0, lon: 0 } }))).toBe("MS");
+  });
+
+  it("writes a long distance the way a person would", () => {
+    const far = withDefaults({ conditions: ["MS"], near: { zip: "02139", miles: 2500, lat: 0, lon: 0 } });
+    expect(Object.fromEntries(criteriaRows(far)).Where).toBe("Within 2,500 miles of 02139");
+    expect(criteriaLine(far)).toBe("MS · Within 2,500 miles of 02139");
+  });
+
   it("names the Clinics of a Watch that asks for nothing else", () => {
     expect(criteriaLine(withDefaults({ healthy: true, clinics: ["celerion-lincoln"] }))).toBe("Healthy volunteers · At Celerion, Lincoln, NE");
     expect(criteriaLine(withDefaults({ clinics: ["celerion-lincoln"], sex: "MALE" }))).toBe("Male · At Celerion, Lincoln, NE");
@@ -109,6 +154,16 @@ describe("the editor's form", () => {
     expect(Object.keys(back)).toEqual(Object.keys(everything));
     const plain = withDefaults({ conditions: ["MS"] });
     expect(criteriaOf(formOf(plain))).toEqual(plain);
+  });
+
+  it("gives back a saved any-distance Watch as any distance, not as the default 50 miles", () => {
+    const saved: Criteria = { ...everything, near: { ...everything.near!, miles: null } };
+    expect(formOf(saved).miles).toBeNull();
+    expect(formOf(saved).zip).toBe("68508");
+    expect(criteriaOf(formOf(saved)).near).toEqual({ zip: "68508", miles: null });
+    expect(normalizeCriteria(criteriaOf(formOf(saved)))).toEqual(criteriaOf(formOf(saved)));
+    // A Watch with no ZIP code still starts the form at 50 miles, for when one is typed.
+    expect(formOf(withDefaults({ conditions: ["MS"] })).miles).toBe(50);
   });
 
   it("is accepted by the server as typed", () => {
