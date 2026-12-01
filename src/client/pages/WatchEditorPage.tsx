@@ -88,19 +88,25 @@ function Editor({ id, clinicId }: { id?: string; clinicId: string | null }) {
 
   useScreen(!id ? "New Watch" : original ? `Edit ${original.name}` : null);
 
-  // An edited Watch fills the form once, when it first arrives. A refresh behind it must not undo what has been typed.
+  // An edited Watch fills the form when it first arrives. That may be a copy kept from an earlier visit, so the
+  // fresh answer behind it fills the form again when it differs, but only while nothing has been changed here:
+  // a refresh must not undo what has been typed.
   useEffect(() => {
-    if (!id || ready || !watchState.data) return;
+    if (!id || !watchState.data) return;
     const w = watchState.data;
     const loaded = formOf(w.criteria);
+    const arrived: Snapshot = { name: w.name, form: loaded, isPrivate: w.private };
+    if (ready && (same(arrived, base) || !same({ name, form, isPrivate }, base))) return;
     setOriginal(w);
     setName(w.name);
     setForm(loaded);
     setPrivate(w.private);
-    setBase({ name: w.name, form: loaded, isPrivate: w.private });
-    setMoreOpen(moreSet(loaded) > 0);
+    setBase(arrived);
+    if (!ready) setMoreOpen(moreSet(loaded) > 0);
+    else if (moreSet(loaded) > 0) openMore();
     setReady(true);
-  }, [id, ready, watchState.data]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, watchState.data]);
 
   // A plain New Watch is filled in from the Profile once it has loaded, and what the form then held is what leaving is measured against.
   const askedProfile = useRef(false);
@@ -147,6 +153,8 @@ function Editor({ id, clinicId }: { id?: string; clinicId: string | null }) {
   const clear = () => {
     setServerProblem(null);
     setForm(newForm(null));
+    // The cleared form is the start again: leaving it untouched must not ask.
+    setBase((b) => ({ ...b, form: newForm(null) }));
     setFilled(false);
     toast.say("Cleared. The form is back to its usual start.", { byPointer: changeByPointer() });
     focusSoon("we-fill");
@@ -237,7 +245,7 @@ function Editor({ id, clinicId }: { id?: string; clinicId: string | null }) {
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    if (saving) return;
+    if (saving || deleting) return;
     setTried(true);
     setServerProblem(null);
     if (formProblem(name, form)) {
@@ -269,7 +277,7 @@ function Editor({ id, clinicId }: { id?: string; clinicId: string | null }) {
   };
 
   const remove = async () => {
-    if (!id || !original || deleting) return;
+    if (!id || !original || deleting || saving) return;
     if (!window.confirm(`Delete “${original.name}”? Anyone following it will stop getting Alerts for it.`)) return;
     setDeleting(true);
     const byPointer = changeByPointer();
@@ -487,7 +495,7 @@ function Editor({ id, clinicId }: { id?: string; clinicId: string | null }) {
       {id ? <Async state={watchState} what="the Watch">{() => (ready ? body : null)}</Async> : body}
       {ready && id && original?.isOwner && (
         <div className="we-delete-row">
-          <button type="button" className="btn quiet we-delete" onClick={() => void remove()} disabled={deleting}>
+          <button type="button" className="btn quiet we-delete" onClick={() => void remove()} disabled={deleting || saving}>
             Delete this Watch
           </button>
         </div>
@@ -502,7 +510,7 @@ function Editor({ id, clinicId }: { id?: string; clinicId: string | null }) {
           <button type="button" className="btn quiet" onClick={openSheet} aria-haspopup="dialog" aria-label={`${matchButton(preview)}. Opens Recent matches.`}>
             {matchButton(preview)}
           </button>
-          <button type="submit" form="we-form" className="btn" disabled={saving}>
+          <button type="submit" form="we-form" className="btn" disabled={saving || deleting}>
             {saving ? "Saving…" : id ? "Save" : "Create and follow"}
           </button>
         </ActionBar>

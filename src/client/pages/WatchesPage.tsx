@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import type { Watch } from "../../shared/api";
 import { criteriaLine } from "../../shared/criteria";
 import { api } from "../api";
-import { setCached, useData } from "../cache";
+import { dropCached, setCached, useData } from "../cache";
 import { failureReason } from "../changes";
 import { TrialsTabs } from "../components/TrialsTabs";
 import { Async, ChecksFoot, Empty, Switch, TopBar, changeByPointer, useChecks, useToast } from "../kit";
@@ -44,6 +44,11 @@ export function useFollow(): (watch: Watch, on: boolean) => Promise<boolean> {
       } catch (e) {
         set(!on);
         saving.delete(watch.id);
+        // The Watch has gone (deleted, or made Private by its Owner): read the list and the Watch again, so its row does not stay.
+        if ((e as { status?: number } | null)?.status === 404) {
+          dropCached(WATCHES_URL);
+          dropCached(watchUrl(watch.id));
+        }
         say(followFailedSays(watch.name, on, failureReason(e)));
         return false;
       }

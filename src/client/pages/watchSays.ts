@@ -5,7 +5,7 @@
  */
 import type { Trial, Watch } from "../../shared/api";
 import { isDay, sayDay } from "../../shared/days";
-import { byNearest } from "../../shared/plain";
+import { byNearest, locationsText } from "../../shared/plain";
 import { PREVIEW_CAP } from "./watchEditor";
 
 export const WATCHES_URL = "/api/watches";
@@ -19,7 +19,7 @@ export const PAGE = 25;
 export const ALERTS_ON = {
   all: "This Watch alerts on any trial that starts to match from now on, including one posted long ago that changes, such as adding a site or reopening.",
   recent: "This Watch matches more than 1,000 trials, so it alerts only on newly posted ones. An older trial that changes and starts to match is missed; narrow the Watch to catch those.",
-  unknown: "It alerts on newly posted trials. At the next hourly check GuineaPing works out whether it can also catch older trials that change.",
+  unknown: "It alerts on newly posted trials. At the next hourly Check GuineaPing works out whether it can also catch older trials that change.",
 };
 
 export const alertsOn = (knows: Watch["knows"]): string => ALERTS_ON[knows ?? "unknown"];
@@ -76,3 +76,13 @@ export const postedSays = (t: Pick<Trial, "firstPosted" | "nctId">): string => `
 
 /** Said under the last row when the server gave all it does, so there may be more matches than are shown. */
 export const capSays = (total: number): string | null => (total >= PREVIEW_CAP ? `These are the ${PREVIEW_CAP} newest. There may be more. Narrow the Watch to see fewer.` : null);
+
+/**
+ * The sites a Recent match's row adds under its facts: all of them when the Trial has several, and
+ * the only one when the facts could not name a nearest site (there is no ZIP code to measure from),
+ * so a row never leaves out where the Trial is.
+ */
+export function sitesSay(trial: Pick<Trial, "locations" | "nearest">): string | null {
+  const n = trial.locations.length;
+  return n > 1 || (n === 1 && !trial.nearest) ? locationsText(trial.locations) : null;
+}

@@ -26,13 +26,17 @@ export function formProblem(name: string, form: CriteriaForm): Problem | null {
   return message ? { field: placeProblem(message), message } : null;
 }
 
-/** The fields a fill would change where the form already had something: ZIP code, distance (only with a ZIP code), age, sex. */
+/**
+ * The fields a fill would change where the form already had something: ZIP code, distance (only with a
+ * ZIP code), age, sex, and the healthy-volunteers tick, which always has a value.
+ */
 export function overwritten(before: CriteriaForm, after: CriteriaForm): string[] {
   const out: string[] = [];
   if (before.zip.trim() && before.zip !== after.zip) out.push("ZIP code");
   if (before.zip.trim() && before.miles !== after.miles) out.push("distance");
   if (before.age.trim() && before.age !== after.age) out.push("age");
   if (before.sex && before.sex !== after.sex) out.push("sex");
+  if (before.healthy !== after.healthy) out.push("healthy-volunteers tick");
   return out;
 }
 

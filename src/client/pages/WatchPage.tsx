@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Trial, Watch } from "../../shared/api";
 import { criteriaRows } from "../../shared/criteria";
-import { locationsText } from "../../shared/plain";
 import { useData } from "../cache";
 import { failureReason } from "../changes";
 import { Illustration } from "../components/Illustration";
@@ -10,7 +9,7 @@ import { TrialRow } from "../components/TrialRow";
 import { Async, Chip, Disclosure, Empty, StatusLine, SwitchRow, TopBar } from "../kit";
 import { Link, navigate, useLocation, useScreen, withQuery } from "../router";
 import { useFollow } from "./WatchesPage";
-import { PRIVATE_SAYS, RECENT_SAYS, alertsOn, canSortNearest, capSays, failingSays, inOrder, moreSays, postedSays, recentUrl, shownCount, watchUrl } from "./watchSays";
+import { PRIVATE_SAYS, RECENT_SAYS, alertsOn, canSortNearest, capSays, failingSays, inOrder, moreSays, postedSays, recentUrl, shownCount, sitesSay, watchUrl } from "./watchSays";
 import "./watch.css";
 
 const rowId = (nctId: string) => `wp-trial-${nctId}`;
@@ -34,7 +33,7 @@ function Looks({ watch }: { watch: Watch }) {
 
 /** Under a Recent match, outside its link: the Clinics that list the Trial, and the sites beyond the nearest. */
 export function MatchExtras({ trial }: { trial: Trial }) {
-  const sites = trial.locations.length > 1 ? locationsText(trial.locations) : null;
+  const sites = sitesSay(trial);
   return (
     <div className="wp-extra">
       <TrialClinics trial={trial} />

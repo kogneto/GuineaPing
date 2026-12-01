@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Trial, Watch } from "../../shared/api";
-import { ALERTS_ON, alertsOn, canSortNearest, failingSays, followFailedSays, followingOne, followSays, inOrder, capSays, moreSays, postedSays, shownCount, tagsOf, withFollowing, withWatch } from "./watchSays";
+import { ALERTS_ON, alertsOn, canSortNearest, failingSays, followFailedSays, followingOne, followSays, inOrder, capSays, moreSays, postedSays, shownCount, sitesSay, tagsOf, withFollowing, withWatch } from "./watchSays";
 
 const watch = (id: string, over: Partial<Watch> = {}): Watch => ({
   id,
@@ -20,7 +20,7 @@ describe("what a Watch alerts on", () => {
   it("says one sentence for each of the three cases, word for word", () => {
     expect(alertsOn("all")).toBe("This Watch alerts on any trial that starts to match from now on, including one posted long ago that changes, such as adding a site or reopening.");
     expect(alertsOn("recent")).toBe("This Watch matches more than 1,000 trials, so it alerts only on newly posted ones. An older trial that changes and starts to match is missed; narrow the Watch to catch those.");
-    expect(alertsOn(null)).toBe("It alerts on newly posted trials. At the next hourly check GuineaPing works out whether it can also catch older trials that change.");
+    expect(alertsOn(null)).toBe("It alerts on newly posted trials. At the next hourly Check GuineaPing works out whether it can also catch older trials that change.");
     expect(alertsOn(null)).toBe(ALERTS_ON.unknown);
   });
 });
@@ -100,5 +100,23 @@ describe("Recent matches", () => {
   it("says when the list may have been cut at the most the server gives", () => {
     expect(capSays(49)).toBeNull();
     expect(capSays(50)).toBe("These are the 50 newest. There may be more. Narrow the Watch to see fewer.");
+  });
+});
+
+describe("the sites a Recent match's row adds", () => {
+  const near = { place: "Lincoln, Nebraska", miles: 12 };
+  it("lists them when the Trial has several", () => {
+    expect(sitesSay({ locations: ["Lincoln, Nebraska", "Omaha, Nebraska"], nearest: near })).toBe("Lincoln, Nebraska; Omaha, Nebraska");
+    expect(sitesSay({ locations: ["Lincoln, Nebraska", "Omaha, Nebraska"], nearest: null })).toBe("Lincoln, Nebraska; Omaha, Nebraska");
+  });
+  it("names the only site when the facts could not, for want of a ZIP code to measure from", () => {
+    expect(sitesSay({ locations: ["Lincoln, Nebraska"], nearest: null })).toBe("Lincoln, Nebraska");
+    expect(sitesSay({ locations: ["Lincoln, Nebraska"] })).toBe("Lincoln, Nebraska");
+  });
+  it("does not repeat the only site when the facts already name it as the nearest", () => {
+    expect(sitesSay({ locations: ["Lincoln, Nebraska"], nearest: near })).toBeNull();
+  });
+  it("says nothing for a Trial that lists no site", () => {
+    expect(sitesSay({ locations: [], nearest: null })).toBeNull();
   });
 });

@@ -58,6 +58,10 @@ describe("what a fill would overwrite", () => {
   it("does not count what stays the same", () => {
     expect(overwritten(before, before)).toEqual([]);
   });
+  it("names the healthy-volunteers tick when the fill would flip it", () => {
+    expect(overwritten(before, { ...before, healthy: !before.healthy })).toEqual(["healthy-volunteers tick"]);
+    expect(overwritten(before, { ...before, age: "36", healthy: !before.healthy })).toEqual(["age", "healthy-volunteers tick"]);
+  });
   it("asks in words", () => {
     expect(replaceAsk(["age"])).toBe("This replaces the age in this form with the one in your Profile. Go on?");
     expect(replaceAsk(["ZIP code", "distance", "sex"])).toBe("This replaces the ZIP code, distance and sex in this form with the ones in your Profile. Go on?");
