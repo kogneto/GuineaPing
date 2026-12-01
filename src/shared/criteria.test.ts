@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Criteria, Profile } from "./api";
-import { BAD_AGE, BAD_ZIP, NEEDS_NARROWING, criteriaLine, criteriaOf, criteriaRows, formError, formOf, narrows, newForm, normalizeCriteria, sameCriteria, storedCriteria, withDefaults, withProfile } from "./criteria";
+import { BAD_AGE, BAD_ZIP, NEEDS_NARROWING, criteriaLine, criteriaOf, criteriaRows, formError, formOf, narrows, newForm, normalizeCriteria, sameCriteria, storedCriteria, withDefaults, withProfile, withProfilePerson } from "./criteria";
 
 const everything: Criteria = {
   conditions: ["Asthma", "Hay fever"],
@@ -152,5 +152,20 @@ describe("the editor's form", () => {
     const typed = { ...newForm(), zip: "02139", miles: 25, age: "40", sex: "FEMALE" as const, conditions: "migraine", terms: "x" };
     const filled = withProfile(typed, profile({ healthyVolunteer: true, conditions: ["Asthma"] }), 2026);
     expect(filled).toEqual({ ...typed, healthy: true });
+  });
+
+  it("fills in only who the Watch is for from a Profile, for a Watch that starts at a Clinic", () => {
+    const atClinic = newForm("fortrea-madison");
+    const filled = withProfilePerson(atClinic, profile({ zip: "68508", miles: 25, birthYear: 1990, sex: "MALE", healthyVolunteer: false, conditions: ["Asthma", "Eczema"] }), 2026);
+    expect(filled).toEqual({ ...atClinic, age: "36", sex: "MALE", conditions: "Asthma, Eczema" });
+    expect(filled.zip).toBe("");
+    expect(filled.miles).toBe(50);
+    expect(filled.healthy).toBe(true);
+  });
+
+  it("leaves conditions already typed, and what the Profile does not say", () => {
+    const typed = { ...newForm("fortrea-madison"), conditions: "migraine", age: "40", sex: "FEMALE" as const };
+    expect(withProfilePerson(typed, profile({ conditions: ["Asthma"] }), 2026)).toEqual(typed);
+    expect(withProfilePerson(typed, profile({ birthYear: 2000, sex: "MALE" }), 2026)).toEqual({ ...typed, age: "26", sex: "MALE" });
   });
 });

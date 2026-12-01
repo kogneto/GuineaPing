@@ -11,7 +11,7 @@ A person in the group, allowed in by email address. Every person who uses Guinea
 _Avoid_: User, subscriber, account, patient
 
 **Profile**:
-A few facts a Member gives about themselves: the year they were born, their sex, a ZIP code and how far they would travel, their conditions, whether they would join as a healthy volunteer, their height and weight, whether they use nicotine, and the day of their last blood or plasma donation. Every fact is optional. Only that Member sees it. It fills in new Watches for them, is where "near you" is measured from when a Watch has no ZIP code, and supplies the facts shown at Points to check. BMI is worked out from height and weight, never given. A donation is a fact here, not a Past study, and has no Waiting period.
+A few facts a Member gives about themselves: the year they were born, their sex, a ZIP code and how far they would travel, their conditions, whether they would join as a healthy volunteer, their height and weight, whether they use nicotine, and the day of their last blood or plasma donation. Every fact is optional. Only that Member sees it. It fills in a new Watch for them (a Watch started from a Clinic takes only age, sex and conditions from it), is where "near you" is measured from when a Watch has no ZIP code, and supplies the facts shown at Points to check. BMI is worked out from height and weight, never given. A donation is a fact here, not a Past study, and has no Waiting period.
 _Avoid_: Account, settings (You is a screen; the Profile is one of the things reached from it), preferences
 
 **Past study**:
@@ -41,7 +41,7 @@ A line of a Trial's Entry criteria that mentions something a Member's Profile ca
 _Avoid_: Match (a Trial matches a Watch), pass, fail, eligible, qualifies, screening (the clinic's visit)
 
 **Watch**:
-A named set of Search criteria that Trials are matched against. Every Member can see and follow any Watch that is not a Private watch; only its Owner can change or delete it. Who follows a Watch is never shown.
+A named set of Search criteria that Trials are matched against. Every Member can see and follow any Watch that is not a Private watch; only its Owner can change or delete it, and Delete is at the foot of the Watch editor. Who follows a Watch is never shown.
 _Avoid_: Search, filter, query, subscription, saved search
 
 **Search criteria**:
@@ -57,7 +57,7 @@ The one Member who may edit or delete a Watch: its creator, until they leave the
 _Avoid_: Creator, admin, author
 
 **Follow**:
-A Member's choice to receive Alerts for a Watch, starting from the moment they follow it. A Follow ends when the Member unfollows, or when the Watch is deleted or made private; the Member is told once, in their Alert list.
+A Member's choice to receive Alerts for a Watch, starting from the moment they follow it. It is a switch, on the Watches list and on the Watch's page, and turning it off offers Undo. A Follow ends when the Member unfollows, or when the Watch is deleted or made private; the Member is told once, in their Alert list.
 _Avoid_: Subscribe, join, watch (as a verb)
 
 **Check**:
@@ -69,7 +69,7 @@ For a given Member and Watch: a Trial that a Check finds matching the Watch for 
 _Avoid_: Fresh trial, update
 
 **Recent match**:
-A Trial matching a Watch that was first posted in the 30 days before now. Shown on the Watch's page; never causes an Alert by itself.
+A Trial matching a Watch that was first posted in the 30 days before now. Shown as rows on the Watch's page, and in the Watch editor as what the Watch finds now; never causes an Alert by itself.
 _Avoid_: Backlog, history, results
 
 ### Alerts
