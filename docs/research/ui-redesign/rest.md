@@ -306,8 +306,8 @@ Recorded when it was built:
   steps, then an unsupported browser, then no key. The comment on `pushStateOf` in
   `src/client/pushState.ts` says why: it is the old Devices page's order.
 - **Following a Watch that has gone.** Not in this file. It came in with the Watches screens
-  (commit `7ea7478`, pull request #67): when the server answers a follow with 404, the list and
-  the Watch are read again, so the gone Watch's row leaves.
+  (commit `7ea7478`, pull request #67): when the server answers a request to follow with 404, the
+  list and the Watch are read again, so the gone Watch's row leaves.
 
 Decided in the review (each can be reversed):
 

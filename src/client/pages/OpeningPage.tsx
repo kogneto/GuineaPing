@@ -7,6 +7,7 @@ import type { PastStudy } from "../../shared/waiting";
 import { CLINICS_URL, KEPT_URL, useOpeningActions } from "../actions";
 import { getCached, useData } from "../cache";
 import { changeSays } from "../changes";
+import { KeepStar } from "../components/KeepStar";
 import { isNew, whereSays } from "../components/OpeningRow";
 import { Out } from "../components/Out";
 import { ActionBar, Async, Empty, StatusLine, SwitchRow, TopBar } from "../kit";
@@ -14,7 +15,6 @@ import { goBack, Link, navigate, useScreen } from "../router";
 import { dropFromWalk, nextAfter, restoreInWalk, readWalk, walkOf } from "../walk";
 import "./opening.css";
 import { findOpening, firstSeenSays, goneSays, MARK_MEANS, pushFailedSays, setAsideRefs, waitingLine, type View } from "./openingSays";
-import { KeepStar } from "../components/KeepStar";
 
 // ---- The screen ----
 
@@ -96,10 +96,9 @@ function OpeningBody({ view, which, told, studies }: { view: View; which: string
   const { opening, clinic, clinicItem, goneAt } = view;
   const actions = useOpeningActions();
   const [pushBusy, setPushBusy] = useState(false);
-  // Previous and next keep this component and change the Opening, so a failure is kept with the Opening it was said for:
-  // it shows only there, also when the answer comes after the Member has moved on, and it goes when they move.
-  const [pushFailed, setPushFailed] = useState<{ which: string; says: string } | null>(null);
-  useEffect(() => setPushFailed(null), [which]);
+  // OpeningPage keys this screen by the Opening, so previous and next mount it afresh: the line can only show on the
+  // Opening it was said for, and it is not waiting there on a later visit.
+  const [pushFailed, setPushFailed] = useState<string | null>(null);
   const today = todayHere();
   const walk = walkOf(which);
   const at = walk ? walk.refs.indexOf(which) : -1;
@@ -157,7 +156,7 @@ function OpeningBody({ view, which, told, studies }: { view: View; which: string
     setPushFailed(null);
     try {
       // The Toast says it and why. The line under the switch stays after the Toast has gone; it is not announced a second time.
-      if (!(await actions.push(clinic, on))) setPushFailed({ which, says: pushFailedSays(on) });
+      if (!(await actions.push(clinic, on))) setPushFailed(pushFailedSays(on));
     } finally {
       setPushBusy(false);
     }
@@ -245,7 +244,7 @@ function OpeningBody({ view, which, told, studies }: { view: View; which: string
             busy={pushBusy}
             onChange={(on) => void push(on)}
           />
-          {pushFailed?.which === which && <StatusLine tone="warn">{pushFailed.says}</StatusLine>}
+          {pushFailed && <StatusLine tone="warn">{pushFailed}</StatusLine>}
         </div>
       )}
       {!gone && clinicItem?.offList && (

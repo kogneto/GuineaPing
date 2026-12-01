@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { openingRef } from "../../shared/deal";
-import { findOpening, firstSeenSays, goneSays, sayDayShort, pushFailedSays, setAsideRefs, waitingLine } from "./openingSays";
+import { findOpening, firstSeenSays, goneSays, pushFailedSays, sayDayShort, setAsideRefs, waitingLine } from "./openingSays";
 
 describe("sayDayShort", () => {
   it("leaves the year out for this year only", () => {
